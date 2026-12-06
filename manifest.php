@@ -7,7 +7,7 @@ $ic = installed() ? site_icon() : null;
 $title = installed() ? setting('site_title') : 'Map of Lights';
 echo json_encode([
     'name' => $title,
-    'short_name' => mb_substr($title, 0, 12),
+    'short_name' => trim(mb_substr($title, 0, 12)),
     'description' => 'Find local Christmas light displays near you.',
     'start_url' => './?utm_source=app',
     'scope' => './',
