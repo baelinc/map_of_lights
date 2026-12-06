@@ -163,3 +163,5 @@ Admin > Facebook connects your Facebook Page. With "Post automatically" on, appr
 On Admin > Facebook, **Save and send a test post** publishes a clearly marked test post (using your latest approved display as the example) so you can check it on your Page, and **Delete test post** removes it again. A preview of the post text is shown above the log. Any approved display can also be posted by hand from its own edit page, even if it has been live for a while.
 
 The Facebook page contains a full step-by-step setup guide (creating the app with the "Manage everything on your Page" use case, adding the permissions, getting a non-expiring Page token) and a troubleshooting list for the errors people commonly hit.
+
+In the display list, each approved display has a Facebook button: grey = not posted yet, green with a check = already posted, red with ! = the last attempt failed (click to retry). Clicking asks for confirmation, posts, and returns to the same list. The "write a message to the owner" button uses a speech-bubble icon so it is not confused with the envelope that emails the private edit link.

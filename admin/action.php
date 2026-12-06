@@ -31,6 +31,9 @@ switch ($do) {
         }
         [$fbOk, $fbMsg] = fb_post_display($id, true);
         flash($fbMsg, $fbOk ? 'ok' : 'err');
+        if (!empty($_POST['back'])) {
+            back_to();
+        }
         header('Location: edit.php?id=' . $id);
         exit;
     case 'reject':

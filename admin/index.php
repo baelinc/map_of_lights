@@ -32,6 +32,13 @@ $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 $matched = (int)val("SELECT COUNT(*) FROM displays $w", $args);
 $list = rows("SELECT * FROM displays $w ORDER BY (status='pending') DESC, created_at DESC LIMIT $per OFFSET " . (($page - 1) * $per), $args);
 $pages = max(1, (int)ceil($matched / $per));
+$fbCan = is_full_admin() && fb_ready();
+$fbState = []; // display id => 'ok' (posted) or 'fail' (only failed attempts so far)
+if ($fbCan) {
+    foreach (rows('SELECT display_id, MAX(ok=1) AS good FROM fb_posts WHERE display_id>0 AND ok IN (0,1) GROUP BY display_id') as $r) {
+        $fbState[(int)$r['display_id']] = $r['good'] ? 'ok' : 'fail';
+    }
+}
 $catMap = [];
 foreach (rows('SELECT dc.display_id, c.emoji FROM display_categories dc JOIN categories c ON c.id=dc.category_id ORDER BY c.sort') as $r) {
     $catMap[$r['display_id']][] = $r['emoji'];
@@ -87,7 +94,7 @@ admin_head('Dashboard', 'dash');
       <td>
         <div class="row-actions">
           <a class="btn sm" href="edit.php?id=<?= (int)$d['id'] ?>"><i class="fa-solid fa-pen"></i> <?= $d['status'] === 'pending' ? 'Review' : 'Edit' ?></a>
-          <?php if ($d['contact_email'] !== ''): ?><a class="btn sm ghost" href="message.php?id=<?= (int)$d['id'] ?>" title="Email the owner"><i class="fa-regular fa-envelope"></i></a><?php endif; ?>
+          <?php if ($d['contact_email'] !== ''): ?><a class="btn sm ghost" href="message.php?id=<?= (int)$d['id'] ?>" title="Write a message to the owner"><i class="fa-regular fa-comment-dots"></i></a><?php endif; ?>
           <?php foreach ([
               ['approve', 'Approve', 'ok', $d['status'] === 'pending' || $d['status'] === 'rejected'],
               ['reject', 'Reject', 'danger', $d['status'] === 'pending'],
@@ -99,6 +106,14 @@ admin_head('Dashboard', 'dash');
               <button class="btn sm <?= $cls ?>" type="submit"><?= $label ?></button>
             </form>
           <?php endforeach; ?>
+          <?php if ($d['status'] === 'approved' && $fbCan): $st = $fbState[(int)$d['id']] ?? 'none';
+              $fbCol = ['ok' => '#4be08a', 'fail' => '#ff6b6b', 'none' => '#9aa3c7'][$st];
+              $fbTip = ['ok' => 'Already posted to Facebook (click to post again)', 'fail' => 'The last Facebook post failed (click to retry)', 'none' => 'Not posted to Facebook yet (click to post)'][$st]; ?>
+            <form method="post" action="action.php"><?= csrf_field() ?>
+              <input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><input type="hidden" name="do" value="fb_post"><input type="hidden" name="back" value="<?= e($back) ?>">
+              <button class="btn sm ghost fb-btn fb-<?= $st ?>" type="submit" data-confirm="<?= $st === 'ok' ? 'This display was already posted to your Facebook Page. Post it again?' : 'Post this display to your Facebook Page now?' ?>" title="<?= e($fbTip) ?>" aria-label="<?= e($fbTip) ?>"><i class="fa-brands fa-facebook" style="color:<?= $fbCol ?>"></i><?= $st === 'ok' ? ' ✓' : ($st === 'fail' ? ' !' : '') ?></button>
+            </form>
+          <?php endif; ?>
           <?php if ($d['contact_email'] !== '' && in_array($d['status'], ['approved', 'hidden'], true)): ?>
           <details class="menu">
             <summary class="btn sm ghost" title="Email edit link to <?= e($d['contact_name']) ?> &lt;<?= e($d['contact_email']) ?>&gt;"><i class="fa-regular fa-envelope"></i></summary>
