@@ -18,8 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $r = upd_latest(true);
         $go(isset($r['error']) ? $r['error'] : 'Checked.', isset($r['error']) ? 'err' : 'ok');
     }
+    if (trim((string)($_POST['pw'] ?? '')) === '') {
+        $go('Please type your password in the password box first. Nothing was changed.', 'err');
+    }
     if (!$pwOk()) {
-        $go('Your password was not right, so nothing was changed.', 'err');
+        $go('That password was not right, so nothing was changed.', 'err');
     }
     if ($do === 'save') {
         $repo = trim((string)($_POST['repo'] ?? ''));
@@ -39,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $go('Update source saved.');
     }
     if ($do === 'mark') {
-        $l = upd_latest();
+        $l = upd_latest(true);
         if (isset($l['sha'])) {
             set_setting('installed_sha', $l['sha']);
             set_setting('installed_at', date('Y-m-d H:i'));
@@ -71,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         upd_rm_tree(upd_snap_dir() . '/' . $s);
         $go('The last update was undone. Files are back to how they were before it.');
     }
+    $go('Please press one of the buttons below the password box.', 'err');
 }
 
 $latest = upd_latest();
@@ -99,19 +103,23 @@ admin_head('Updates', 'updates');
   <form method="post" style="display:inline"><?= csrf_field() ?><button class="btn sm" name="do" value="check" type="submit"><i class="fa-solid fa-rotate"></i> Check now</button></form>
 </div>
 
+<form method="post" id="upd-form"><?= csrf_field() ?>
+<button type="submit" name="do" value="noop" hidden tabindex="-1" aria-hidden="true"></button><?php /* catches the Enter key so it never triggers a real action */ ?>
+<div class="box form">
+  <h2><i class="fa-solid fa-key"></i> Your password</h2>
+  <p class="muted">Type your admin password once here. It is used for whichever button you press below (Update, Mark, Undo, Save).</p>
+  <label>Password <input type="password" name="pw" autocomplete="current-password" style="max-width:320px"></label>
+</div>
+
 <?php if ($state === 'behind' || $state === 'unknown'): ?>
 <div class="box form">
   <h2><?= $state === 'behind' ? 'Install the update' : 'Install the newest version' ?></h2>
-  <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="do" value="update">
-    <label>Your password <input type="password" name="pw" required autocomplete="current-password"></label>
-    <label>Type UPDATE <input name="word" required autocomplete="off" style="width:8em"></label>
-    <button class="btn primary" type="submit"><i class="fa-solid fa-cloud-arrow-down"></i> Update now</button>
-  </form>
+  <label>Type UPDATE to confirm <input name="word" autocomplete="off" style="width:8em"></label>
+  <button class="btn primary" type="submit" name="do" value="update"><i class="fa-solid fa-cloud-arrow-down"></i> Update now</button>
   <p class="muted">This takes a few seconds. The site keeps running; the database upgrades itself on the next visit.</p>
   <?php if ($state === 'unknown'): ?>
-  <form method="post" class="inline-form" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="do" value="mark">
-    <label>Your password <input type="password" name="pw" required autocomplete="current-password"></label>
-    <button class="btn" type="submit">Mark as up to date (don't install)</button></form>
+  <p class="muted">Already uploaded the newest files yourself? Just record that, without installing anything:</p>
+  <button class="btn" type="submit" name="do" value="mark">Mark as up to date (don't install)</button>
   <?php endif; ?>
 </div>
 <?php endif; ?>
@@ -120,22 +128,20 @@ admin_head('Updates', 'updates');
 <div class="box form">
   <h2>Undo</h2>
   <p class="muted">Put the program files back to how they were before the last update (your data is not affected).</p>
-  <form method="post" class="inline-form" data-confirm="Undo the last update?"><?= csrf_field() ?><input type="hidden" name="do" value="undo">
-    <label>Your password <input type="password" name="pw" required autocomplete="current-password"></label>
-    <button class="btn" type="submit"><i class="fa-solid fa-rotate-left"></i> Undo last update</button></form>
+  <button class="btn" type="submit" name="do" value="undo" data-confirm="Undo the last update?"><i class="fa-solid fa-rotate-left"></i> Undo last update</button>
 </div>
 <?php endif; ?>
 
 <div class="box form">
   <h2>Update source</h2>
   <p class="muted">The code on this site is replaced with code from this GitHub repository, so only point it at a repository you trust.</p>
-  <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="do" value="save">
+  <div class="grid2">
     <label>Repository <input name="repo" value="<?= e(upd_repo()) ?>" placeholder="owner/name"></label>
-    <label>Branch <input name="branch" value="<?= e(upd_branch()) ?>" style="width:9em"></label>
-    <label>Access token <small class="muted">(only for a private repository<?= setting('update_token') !== '' ? '; one is saved' : '' ?>)</small> <input type="password" name="token" autocomplete="off" placeholder="<?= setting('update_token') !== '' ? '•••••• (leave blank to keep)' : 'optional' ?>"></label>
-    <?php if (setting('update_token') !== ''): ?><label class="inline"><input type="checkbox" name="clear_token" value="1"> Remove the saved token</label><?php endif; ?>
-    <label>Your password <input type="password" name="pw" required autocomplete="current-password"></label>
-    <button class="btn" type="submit">Save</button>
-  </form>
+    <label>Branch <input name="branch" value="<?= e(upd_branch()) ?>"></label>
+  </div>
+  <label>Access token <small class="muted">(only for a private repository<?= setting('update_token') !== '' ? '; one is saved' : '' ?>)</small> <input type="password" name="token" autocomplete="new-password" placeholder="<?= setting('update_token') !== '' ? '•••••• (leave blank to keep)' : 'optional' ?>"></label>
+  <?php if (setting('update_token') !== ''): ?><label class="inline"><input type="checkbox" name="clear_token" value="1"> Remove the saved token</label><?php endif; ?>
+  <button class="btn" type="submit" name="do" value="save">Save source</button>
 </div>
+</form>
 <?php admin_foot(); ?>
