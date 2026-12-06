@@ -98,18 +98,19 @@ $boot = [
 <meta name="twitter:image" content="<?= e($ogImage) ?>">
 <meta name="theme-color" content="#0a0f24">
 <link rel="manifest" href="manifest.php">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<?php $ic = site_icon(); ?>
+<link rel="apple-touch-icon" href="<?= $ic ? e(upload_url($ic['i180'])) : 'assets/apple-touch-icon.png' ?>">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="<?= e(mb_substr($title, 0, 12)) ?>">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+<?php if ($ic): ?><link rel="icon" type="image/png" href="<?= e(upload_url($ic['i64'])) ?>"><?php else: ?><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E"><?php endif; ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -118,8 +119,8 @@ $boot = [
   <div class="bulbs" id="bulbs" aria-hidden="true"></div>
   <div class="topbar-inner">
     <div class="brand">
-      <span class="brand-star">🎄</span>
-      <div>
+      <?php if ($S['site_logo'] !== ''): ?><img class="brand-logo" src="<?= e(upload_url($S['site_logo'])) ?>" alt="<?= e($title) ?>"><?php else: ?><span class="brand-star">🎄</span><?php endif; ?>
+      <div<?= ($S['site_logo'] !== '' && $S['site_logo_only'] === '1') ? ' class="sr-only"' : '' ?>>
         <h1><?= e($title) ?></h1>
         <p><?= e($S['tagline']) ?></p>
       </div>

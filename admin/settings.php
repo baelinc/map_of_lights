@@ -17,6 +17,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($do === 'branding') {
+        $err = '';
+        if (!empty($_POST['remove_logo']) && setting('site_logo') !== '') {
+            delete_upload(setting('site_logo'));
+            set_setting('site_logo', '');
+        }
+        if (!empty($_POST['remove_icon'])) {
+            delete_site_icon();
+        }
+        set_setting('site_logo_only', !empty($_POST['site_logo_only']) ? '1' : '0');
+        [$newLogo, $e1] = save_image($_FILES['site_logo'] ?? null, 'sitelogo', 700, true);
+        [$newIcon, $e2] = save_image($_FILES['site_icon'] ?? null, 'siteicon', 1024, true);
+        if ($e1 || $e2) {
+            delete_upload($newLogo);
+            delete_upload($newIcon);
+            $err = $e1 ?: $e2;
+        }
+        if (!$err && $newLogo) {
+            delete_upload(setting('site_logo'));
+            set_setting('site_logo', $newLogo);
+        }
+        if (!$err && $newIcon) {
+            $v = make_icon_variants($newIcon);
+            delete_upload($newIcon); // the temporary full-size copy
+            if ($v === null) {
+                $err = 'The icon could not be processed. Try a different PNG or JPG.';
+            } else {
+                delete_site_icon();
+                set_setting('site_icon', json_encode($v));
+            }
+        }
+        flash($err ?: 'Logo and icon saved. Phones that already installed the app keep the old icon until it is reinstalled.', $err ? 'err' : 'ok');
+        header('Location: settings.php');
+        exit;
+    }
+
     if ($do === 'maintenance') {
         set_setting('maintenance_on', !empty($_POST['maintenance_on']) ? '1' : '0');
         set_setting('maintenance_msg', clean_text($_POST['maintenance_msg'] ?? '', 500, true));
@@ -115,6 +151,29 @@ $admins = rows('SELECT id,username,created_at FROM admins ORDER BY id');
 admin_head('Settings', 'settings');
 ?>
 <h1>Settings</h1>
+
+<div class="box form">
+  <h2><i class="fa-solid fa-image"></i> Logo &amp; icon</h2>
+  <form method="post" enctype="multipart/form-data"><?= csrf_field() ?><input type="hidden" name="do" value="branding">
+    <div class="grid2">
+      <div>
+        <label>Site logo <small class="muted">(shown in the top bar instead of the 🎄; PNG with a see-through background looks best)</small>
+          <input type="file" name="site_logo" data-shrink data-max="700" data-png="1" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+        <?php if ($S['site_logo'] !== ''): ?><div style="margin:8px 0;background:#0a0f24;padding:10px;border-radius:10px;display:inline-block"><img src="../<?= e(upload_url($S['site_logo'])) ?>" alt="Current logo" style="max-height:60px;max-width:240px"></div>
+          <label class="inline"><input type="checkbox" name="remove_logo" value="1"> Remove the logo (go back to 🎄)</label>
+          <label class="inline"><input type="checkbox" name="site_logo_only" value="1" <?= $S['site_logo_only'] === '1' ? 'checked' : '' ?>> Show only the logo (hide the title and tagline text next to it)</label><?php endif; ?>
+      </div>
+      <div>
+        <label>Icon <small class="muted">(square works best, at least 512×512. Used for the browser tab, and for the phone home screen when someone installs the app)</small>
+          <input type="file" name="site_icon" data-shrink data-max="1024" data-png="1" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+        <?php if ($ic = site_icon()): ?><div style="margin:8px 0;display:flex;gap:10px;align-items:center"><img src="../<?= e(upload_url($ic['i192'])) ?>" alt="Current icon" width="64" height="64" style="border-radius:14px;background:#0a0f24">
+          <img src="../<?= e(upload_url($ic['m512'])) ?>" alt="Phone icon preview" width="64" height="64" style="border-radius:50%" title="How a round phone icon looks"></div>
+          <label class="inline"><input type="checkbox" name="remove_icon" value="1"> Remove the icon (go back to the default tree)</label><?php endif; ?>
+      </div>
+    </div>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save logo &amp; icon</button>
+  </form>
+</div>
 
 <div class="box form">
   <h2><i class="fa-solid fa-screwdriver-wrench"></i> Maintenance mode <?= $S['maintenance_on'] === '1' ? '<span class="st rejected">ON</span>' : '<span class="st approved">off</span>' ?></h2>

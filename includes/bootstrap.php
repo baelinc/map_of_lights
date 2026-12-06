@@ -564,6 +564,9 @@ const DEFAULT_SETTINGS = [
     'geo_on'            => '1',
     'auto_backup'       => '1',
     'voting_on'         => '1',
+    'site_logo'         => '',    // header logo image (file name in uploads/)
+    'site_logo_only'    => '0',   // hide the title text next to the logo
+    'site_icon'         => '',    // JSON of generated icon file names
     'maintenance_on'    => '0',
     'update_repo'       => 'baelinc/map_of_lights',
     'update_branch'     => 'main',
@@ -1673,4 +1676,72 @@ function area_check(array $d): array
         return [point_in_poly((float)$d['lat'], (float)$d['lng'], $poly) ? 'inside' : 'outside', (float)$d['lat'], (float)$d['lng']];
     }
     return ['unknown', null, null];
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Site branding: header logo + app/browser icon                       */
+/* ------------------------------------------------------------------ */
+
+/** Generated icon files (i64, i180, i192, i512, m512) or null when no custom icon is set. */
+function site_icon(): ?array
+{
+    $j = json_decode(setting('site_icon'), true);
+    if (!is_array($j) || empty($j['i192']) || empty($j['i512'])) {
+        return null;
+    }
+    foreach ($j as $k => $v) {
+        if (!is_string($v) || !preg_match('/^siteicon_[a-f0-9]{20}\.png$/', $v)) {
+            return null;
+        }
+    }
+    return $j;
+}
+
+function delete_site_icon(): void
+{
+    foreach (site_icon() ?? [] as $f) {
+        delete_upload($f);
+    }
+    set_setting('site_icon', '');
+}
+
+/** Turns one uploaded picture (already cleaned by save_image) into every icon size we need. Returns the file list or null. */
+function make_icon_variants(string $srcName): ?array
+{
+    $path = UPLOAD_DIR . '/' . $srcName;
+    $src = is_file($path) ? @imagecreatefrompng($path) : false;
+    if (!$src) {
+        return null;
+    }
+    $w = imagesx($src);
+    $h = imagesy($src);
+    $make = function (int $size, bool $opaque, float $fill) use ($src, $w, $h): ?string {
+        $c = imagecreatetruecolor($size, $size);
+        imagealphablending($c, false);
+        imagesavealpha($c, true);
+        imagefill($c, 0, 0, $opaque ? imagecolorallocate($c, 10, 15, 36) : imagecolorallocatealpha($c, 0, 0, 0, 127));
+        imagealphablending($c, true);
+        $s = $fill * $size / max($w, $h);
+        $dw = max(1, (int)round($w * $s));
+        $dh = max(1, (int)round($h * $s));
+        imagecopyresampled($c, $src, (int)(($size - $dw) / 2), (int)(($size - $dh) / 2), 0, 0, $dw, $dh, $w, $h);
+        $name = 'siteicon_' . bin2hex(random_bytes(10)) . '.png';
+        $ok = imagepng($c, UPLOAD_DIR . '/' . $name, 6);
+        imagedestroy($c);
+        if ($ok) {
+            @chmod(UPLOAD_DIR . '/' . $name, 0644);
+        }
+        return $ok ? $name : null;
+    };
+    $out = ['i64' => $make(64, false, 0.96), 'i180' => $make(180, true, 0.84), 'i192' => $make(192, false, 0.96),
+        'i512' => $make(512, false, 0.96), 'm512' => $make(512, true, 0.62)];
+    imagedestroy($src);
+    if (in_array(null, $out, true)) {
+        foreach ($out as $f) {
+            delete_upload($f);
+        }
+        return null;
+    }
+    return $out;
 }
