@@ -156,3 +156,6 @@ On phones a small "Install app" tab always floats on the right edge of the map p
 
 ### Sharing
 A **Share** button in the header opens a share panel for the whole site: Facebook, X, Threads, Bluesky, WhatsApp, text message, email, copy link, and (on phones) the phone's own share sheet. The same panel is used by each display's Share button and by "Share tour". Shares are counted in Analytics, and shared links show the site or display photo and name as a preview.
+
+### Facebook Page posts
+Admin > Facebook connects your Facebook Page. With "Post automatically" on, approving a display publishes a post (your editable text with {name}, {city}, {description}, {categories}, {site}, {url}) plus a link to the display, using the Graph API `POST /{page-id}/feed` with a Page access token. Each display is posted once automatically; a Facebook error never blocks the approval, and any display can be posted or re-posted from its edit page. Recent attempts, with errors and a Retry button, are listed on the Facebook page. Full admins only. The token is stored in your site's database and never shown again.

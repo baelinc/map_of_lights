@@ -24,6 +24,15 @@ switch ($do) {
             exit;
         }
         break;
+    case 'fb_post':
+        if (!is_full_admin()) {
+            flash('Only a full admin can post to Facebook.', 'err');
+            break;
+        }
+        [$fbOk, $fbMsg] = fb_post_display($id, true);
+        flash($fbMsg, $fbOk ? 'ok' : 'err');
+        header('Location: edit.php?id=' . $id);
+        exit;
     case 'reject':
         $reason = clean_text($_POST['reason'] ?? '', 300);
         q('UPDATE displays SET status="rejected", reject_reason=?, updated_at=? WHERE id=?', [$reason, now(), $id]);

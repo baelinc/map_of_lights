@@ -368,6 +368,19 @@ function migrate(PDO $pdo): void
         $pdo->exec('CREATE INDEX IF NOT EXISTS sent_display ON sent_messages(display_id)');
         $pdo->exec('PRAGMA user_version = 14');
     }
+    if ($v < 15) {
+        // Facebook Page posts (one row per attempt)
+        $pdo->exec('CREATE TABLE IF NOT EXISTS fb_posts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            display_id INTEGER NOT NULL DEFAULT 0,
+            fb_post_id TEXT NOT NULL DEFAULT "",
+            ok INTEGER NOT NULL DEFAULT 0,
+            error TEXT NOT NULL DEFAULT "",
+            created_at TEXT NOT NULL DEFAULT ""
+        )');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS fb_display ON fb_posts(display_id)');
+        $pdo->exec('PRAGMA user_version = 15');
+    }
 }
 
 /* ---- two-step login (TOTP, RFC 6238: works with Google/Microsoft Authenticator, Authy, 1Password…) ---- */
@@ -586,6 +599,11 @@ const DEFAULT_SETTINGS = [
     'site_logo_only'    => '0',   // hide the title text next to the logo
     'site_icon'         => '',    // JSON of generated icon file names
     'maintenance_on'    => '0',
+    'fb_on'             => '0',   // post to the Facebook Page when a display is approved
+    'fb_page_id'        => '',
+    'fb_token'          => '',    // Page access token (never shown again after saving)
+    'fb_version'        => 'v25.0',
+    'fb_template'       => "🎄 New on the {site}: {name} in {city}!\n\n{description}\n\nSee it on the map 👇",
     'update_repo'       => 'baelinc/map_of_lights',
     'update_branch'     => 'main',
     'update_token'      => '',
@@ -1951,4 +1969,117 @@ function reply_to_address(): string
         }
     }
     return '';
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Facebook Page posting (Graph API: POST /{page-id}/feed)             */
+/* ------------------------------------------------------------------ */
+
+function fb_ready(): bool
+{
+    return preg_match('/^\d{5,25}$/', setting('fb_page_id')) === 1 && strlen(setting('fb_token')) > 20;
+}
+
+/** One Graph API call. Returns [http status, decoded JSON array|null]. The token travels in the POST body, never in a URL we log. */
+function fb_graph(string $method, string $path, array $params = []): array
+{
+    $ver = preg_match('/^v\d{1,2}\.\d$/', setting('fb_version')) ? setting('fb_version') : 'v25.0';
+    $url = 'https://graph.facebook.com/' . $ver . '/' . ltrim($path, '/');
+    $params['access_token'] = setting('fb_token');
+    $base = getenv('MOL_FB_URL');          // tests only
+    if ($base) {
+        $url = rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
+    if (!function_exists('curl_init')) {
+        $ctx = stream_context_create(['http' => [
+            'method' => $method, 'timeout' => 10, 'ignore_errors' => true,
+            'header' => "User-Agent: MapOfLights/1.0\r\nContent-Type: application/x-www-form-urlencoded\r\n",
+            'content' => $method === 'POST' ? http_build_query($params) : '',
+        ]]);
+        $out = @file_get_contents($method === 'GET' ? $url . '?' . http_build_query($params) : $url, false, $ctx);
+        $code = 0;
+        foreach ($http_response_header ?? [] as $h) {
+            if (preg_match('~^HTTP/\S+\s+(\d{3})~', $h, $m)) {
+                $code = (int)$m[1];
+            }
+        }
+        return [$code, $out === false ? null : json_decode($out, true)];
+    }
+    $ch = curl_init($method === 'GET' ? $url . '?' . http_build_query($params) : $url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_USERAGENT => 'MapOfLights/1.0', CURLOPT_FOLLOWLOCATION => false]);
+    if ($method === 'POST') {
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+    }
+    $out = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $out === false ? null : json_decode((string)$out, true)];
+}
+
+function fb_error_text(?array $j, int $code): string
+{
+    $m = (string)($j['error']['message'] ?? '');
+    if ($m === '') {
+        return $code === 0 ? 'Could not reach Facebook from this server.' : 'Facebook answered with an error (HTTP ' . $code . ').';
+    }
+    return substr($m, 0, 300) . (isset($j['error']['code']) ? ' (code ' . (int)$j['error']['code'] . ')' : '');
+}
+
+/** Checks the saved Page ID + token. Returns [ok, text]. */
+function fb_check(): array
+{
+    if (!fb_ready()) {
+        return [false, 'Enter the Page ID and the Page access token first.'];
+    }
+    [$code, $j] = fb_graph('GET', setting('fb_page_id'), ['fields' => 'name,link']);
+    if ($code === 200 && !empty($j['name'])) {
+        return [true, 'Connected to the Facebook Page "' . $j['name'] . '".'];
+    }
+    return [false, fb_error_text($j, $code)];
+}
+
+/** The text of the post for one display (the display link is attached separately so Facebook shows its photo card). */
+function fb_message(array $d): string
+{
+    $tpl = setting('fb_template') !== '' ? setting('fb_template') : "New on the {site}: {name} in {city}!";
+    $desc = trim(preg_replace('/\s+/', ' ', (string)$d['description']) ?? '');
+    if (mb_strlen($desc) > 300) {
+        $desc = rtrim(mb_substr($desc, 0, 297)) . '...';
+    }
+    $cats = rows('SELECT c.emoji, c.label FROM categories c JOIN display_categories dc ON dc.category_id=c.id WHERE dc.display_id=? ORDER BY c.sort', [(int)$d['id']]);
+    $catTxt = implode(' · ', array_map(fn($c) => trim($c['emoji'] . ' ' . $c['label']), $cats));
+    $msg = strtr($tpl, ['{site}' => setting('site_title'), '{name}' => $d['name'], '{city}' => $d['city'], '{description}' => $desc,
+        '{categories}' => $catTxt, '{url}' => base_url() . '/?d=' . (int)$d['id']]);
+    $msg = preg_replace("/\n{3,}/", "\n\n", trim($msg)) ?? $msg;
+    return mb_substr($msg, 0, 2000);
+}
+
+/** Publishes one display to the Page. Once per display unless $force. Returns [ok, text]. Never throws. */
+function fb_post_display(int $id, bool $force = false): array
+{
+    try {
+        $d = row('SELECT * FROM displays WHERE id=?', [$id]);
+        if (!$d || $d['status'] !== 'approved') {
+            return [false, 'Only approved displays can be posted.'];
+        }
+        if (!fb_ready()) {
+            return [false, 'Facebook is not set up yet.'];
+        }
+        if (!$force && val('SELECT 1 FROM fb_posts WHERE display_id=? AND ok=1', [$id])) {
+            return [true, 'Already posted to Facebook earlier.'];
+        }
+        [$code, $j] = fb_graph('POST', setting('fb_page_id') . '/feed', ['message' => fb_message($d), 'link' => base_url() . '/?d=' . $id]);
+        if ($code === 200 && !empty($j['id'])) {
+            q('INSERT INTO fb_posts (display_id,fb_post_id,ok,error,created_at) VALUES (?,?,?,?,?)', [$id, (string)$j['id'], 1, '', now()]);
+            return [true, 'Posted to your Facebook Page.'];
+        }
+        $err = fb_error_text($j, $code);
+        q('INSERT INTO fb_posts (display_id,fb_post_id,ok,error,created_at) VALUES (?,?,?,?,?)', [$id, '', 0, $err, now()]);
+        return [false, $err];
+    } catch (Throwable $e) {
+        return [false, 'Facebook post failed: ' . substr($e->getMessage(), 0, 160)];
+    }
 }

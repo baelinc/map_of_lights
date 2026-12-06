@@ -24,6 +24,7 @@ function admin_head(string $title, string $active = ''): void
         'edit'       => ['edit.php',       'fa-plus',            'Add display'],
         'voting'     => ['voting.php',     'fa-trophy',          "People's Choice"],
         'analytics'  => ['analytics.php',  'fa-chart-line',      'Analytics'],
+        'facebook'   => ['facebook.php',   'fa-brands fa-facebook', 'Facebook'],
         'area'       => ['area.php',       'fa-draw-polygon',    'Service area'],
         'notices'    => ['notices.php',    'fa-bell',            'Pop-up notices'],
         'categories' => ['categories.php', 'fa-tags',            'Display types'],
@@ -54,7 +55,7 @@ function admin_head(string $title, string $active = ''): void
   <nav class="side">
     <div class="logo">🎄 <?= e(setting('site_title')) ?></div>
     <?php foreach ($nav as $k => [$href, $icon, $label]): ?>
-      <a class="nav <?= $active === $k ? 'active' : '' ?>" href="<?= $href ?>"><i class="fa-solid <?= $icon ?>"></i> <?= $label ?>
+      <a class="nav <?= $active === $k ? 'active' : '' ?>" href="<?= $href ?>"><i class="<?= strpos($icon, 'fa-brands') === 0 ? '' : 'fa-solid ' ?><?= $icon ?>"></i> <?= $label ?>
         <?php if ($k === 'dash' && $pending): ?><span class="badge-n"><?= $pending ?></span><?php endif; ?>
         <?php if ($k === 'edits' && $edits): ?><span class="badge-n"><?= $edits ?></span><?php endif; ?>
         <?php if ($k === 'updates' && $updateReady): ?><span class="badge-n">new</span><?php endif; ?>
@@ -118,7 +119,12 @@ function do_approve(int $id): array
     if ($d['status'] !== 'approved' && setting('email_submitters') === '1' && $d['contact_email'] !== '') {
         issue_edit_link($id, 'approved'); // emails the approval note plus the owner's private edit link
     }
-    return [true, '"' . $d['name'] . '" is now live on the map.'];
+    $msg = '"' . $d['name'] . '" is now live on the map.';
+    if ($d['status'] !== 'approved' && setting('fb_on') === '1' && fb_ready()) {
+        [$fbOk, $fbMsg] = fb_post_display($id); // a Facebook problem never blocks the approval
+        $msg .= $fbOk ? ' ' . $fbMsg : ' (The Facebook post did not go through: ' . rtrim($fbMsg, '. ') . '. You can retry from the display\'s edit page.)';
+    }
+    return [true, $msg];
 }
 
 function do_delete(int $id): void

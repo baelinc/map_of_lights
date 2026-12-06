@@ -272,6 +272,18 @@ admin_head($existing ? 'Edit display' : 'Add display', 'edit');
   </div>
 </form>
 
+<?php if ($existing && $existing['status'] === 'approved' && is_full_admin() && fb_ready()): ?>
+<?php $fbLast = row('SELECT * FROM fb_posts WHERE display_id=? ORDER BY id DESC LIMIT 1', [(int)$id]); ?>
+<div class="box">
+  <h2><i class="fa-brands fa-facebook"></i> Facebook</h2>
+  <p class="muted" style="margin-top:0"><?php if ($fbLast && $fbLast['ok']): ?>Posted to your Page on <?= e($fbLast['created_at']) ?> UTC.<?php elseif ($fbLast): ?>The last attempt failed: <?= e($fbLast['error']) ?><?php else: ?>Not posted to your Page yet.<?php endif; ?></p>
+  <form method="post" action="action.php" data-confirm="Post this display to your Facebook Page now?">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$id ?>"><input type="hidden" name="do" value="fb_post">
+    <button class="btn <?= ($fbLast && $fbLast['ok']) ? 'ghost' : 'primary' ?>" type="submit"><i class="fa-brands fa-facebook"></i> <?= ($fbLast && $fbLast['ok']) ? 'Post again' : 'Post to Facebook' ?></button>
+  </form>
+</div>
+<?php endif; ?>
+
 <?php if ($existing && in_array($existing['status'], ['approved', 'hidden'], true)): ?>
 <div class="box">
   <h2>🔗 Owner's private edit link</h2>
