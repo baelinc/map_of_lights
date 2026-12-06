@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $test = ['res' => $st, 'lat' => $g[0], 'lng' => $g[1], 'label' => $g[2] ?? '',
                     'county' => $cty ? (county_label($cty['fips']) ?: $cty['name']) : ''];
             } else {
-                $test = ['res' => 'unknown'];
+                $test = ['res' => 'nogeo'];
             }
         }
         $_SESSION['area_draft'] = ['poly' => $pts, 'counties' => $cnts, 'form' => array_intersect_key($_POST, array_flip(['area_on', 'area_name', 'area_action', 'area_notice_on', 'area_message']))];
@@ -168,7 +168,8 @@ admin_head('Service area', 'area');
         if ($test['res'] === 'inside') echo '<span class="st approved">INSIDE</span> This address is inside the area and would be accepted.';
         elseif ($test['res'] === 'outside') echo '<span class="st rejected">OUTSIDE</span> This address is outside the area. The visitor would see your message.';
         elseif ($test['res'] === 'none') echo 'Tick some counties or draw a shape first.';
-        else echo 'We could not find that address. (A real submission would be held for your review with a note.)';
+        elseif ($test['res'] === 'nogeo') echo 'We could not find that address. Try adding the city, state and ZIP, or check the spelling. (A real submission with an address we cannot place is held for your review with a note.)';
+        else echo 'The address was found, but we could not tell which county it is in. (A real submission would be held for your review with a note.)';
       ?><?= !empty($test['county']) ? ' <span class="muted">County: <b>' . e($test['county']) . '</b>.</span>' : '' ?><?= isset($test['label']) && $test['label'] ? ' <span class="muted">Found: ' . e($test['label']) . '</span>' : '' ?></p>
     <?php endif; ?>
   </div>

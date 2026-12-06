@@ -144,3 +144,6 @@ uploads/         logos and photos            assets/     CSS + JavaScript
 
 ### After an update
 Scripts and styles carry a version stamp (their file date), and the service worker always fetches the newest copy of `assets/` when online, so an update shows up on the first page load. If the county list on Admin > Service area ever shows an error instead of loading, reload with Ctrl+F5 and check that the `includes/counties` folder is on the server.
+
+### County check without internet lookups
+The county of an address is looked up with the FCC service. If your host cannot reach it, the program now falls back to the county outlines in `includes/counties`, so out-of-area addresses are still caught (outlines are simplified, so a spot within a few hundred metres of a county line can go either way).

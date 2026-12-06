@@ -1722,6 +1722,48 @@ function county_of_point(float $lat, float $lng): ?array
     return ['fips' => $f, 'name' => $n];
 }
 
+/**
+ * Offline county check using includes/counties/shapes. true = inside one of the listed counties,
+ * false = outside all of them, null = outline data missing. (Outlines are simplified, so spots within
+ * a few hundred metres of a county line can go either way.)
+ */
+function point_in_counties_local(float $lat, float $lng, array $fips): ?bool
+{
+    $byState = [];
+    foreach ($fips as $f) {
+        if (preg_match('/^(\d{2})\d{3}$/', (string)$f, $m)) {
+            $byState[$m[1]][] = (string)$f;
+        }
+    }
+    $found = false;
+    foreach ($byState as $st => $list) {
+        $file = __DIR__ . '/counties/shapes/' . $st . '.json';
+        $d = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+        if (!is_array($d)) {
+            continue;
+        }
+        $found = true;
+        foreach ($list as $f) {
+            foreach ($d[$f] ?? [] as $polygon) {
+                if (!$polygon || !point_in_poly($lat, $lng, $polygon[0])) {
+                    continue;
+                }
+                $hole = false;
+                foreach (array_slice($polygon, 1) as $ring) {
+                    if (point_in_poly($lat, $lng, $ring)) {
+                        $hole = true;
+                        break;
+                    }
+                }
+                if (!$hole) {
+                    return true;
+                }
+            }
+        }
+    }
+    return $found ? false : null;
+}
+
 /** Is a point inside the area? Returns [status, county|null]; status is inside | outside | unknown. */
 function area_point_status(float $lat, float $lng, ?array $poly = null, ?array $counties = null): array
 {
@@ -1739,7 +1781,15 @@ function area_point_status(float $lat, float $lng, ?array $poly = null, ?array $
         return ['inside', $county];
     }
     if ($counties && !$county) {
-        return ['unknown', null]; // could not tell which county this is
+        // the lookup service could not be reached: use the county outlines that ship with the program
+        $local = point_in_counties_local($lat, $lng, $counties);
+        if ($local === true) {
+            return ['inside', null];
+        }
+        if ($local === false) {
+            return ['outside', null];
+        }
+        return ['unknown', null]; // no way to tell which county this is
     }
     return ['outside', $county];
 }
