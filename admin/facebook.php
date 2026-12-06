@@ -78,15 +78,47 @@ admin_head('Facebook', 'facebook');
 </div>
 
 <div class="box">
-  <h2>How to connect your Page (one time)</h2>
+  <h2>How to connect your Page (one time, about 15 minutes)</h2>
+  <p class="muted" style="margin-top:0">You do <b>not</b> need a verified business. An app that only posts to a Page you manage works on Meta's free "Standard access". Meta's screens change now and then, so a button may be named a little differently.</p>
+
+  <h3>Part 1. Create the app</h3>
   <ol style="line-height:1.6">
-    <li>Go to <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a> and create an app (use a business or "other" type). You must be an admin of your Facebook Page.</li>
-    <li>Open the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>, pick your app, and choose <b>Get User Access Token</b> with the permissions <code>pages_show_list</code>, <code>pages_manage_posts</code> and <code>pages_read_engagement</code>. Approve it for your Page.</li>
-    <li>In the Explorer run <code>GET /me/accounts</code>. Find your Page in the list: copy its <code>id</code> (the Page ID) and its <code>access_token</code> (the Page access token) into the boxes above.</li>
-    <li>Optional but recommended: a Page token made from a long-lived user token does not expire. In the <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener">Access Token Debugger</a> use <b>Extend Access Token</b> on your user token first, then run <code>/me/accounts</code> again.</li>
-    <li>Press <b>Save and check connection</b>. It should say it is connected to your Page.</li>
+    <li>Go to <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">developers.facebook.com/apps/creation</a> and log in with the Facebook account that manages your Page.</li>
+    <li>Enter an app name (anything, e.g. your site name) and a contact email, then Next.</li>
+    <li>Use case: choose <b>Manage everything on your Page</b>, then Next. (If it is not offered, choose <b>Other</b> and then the <b>Business</b> app type.)</li>
+    <li>Business: choose <b>I don't want to connect a business portfolio yet</b>. (If Meta insists, a free unverified portfolio is fine. That is not business verification.)</li>
+    <li>Skip App Review. Click through to the dashboard.</li>
+    <li>In the app, open <b>Use cases</b> in the left menu, press <b>Customize</b> on "Manage everything on your Page", and add the permissions <code>pages_manage_posts</code>, <code>pages_read_engagement</code> and <code>pages_show_list</code> (press Add on each). <b>This step matters:</b> without it Facebook refuses the login with "Invalid Scopes".</li>
   </ol>
-  <p class="muted">Keep the token private. Anyone with it can post as your Page; it is stored on your server and is never shown again after saving. If Facebook ever says the token expired or was revoked, repeat steps 2 and 3. Depending on how Meta has configured your app, they may ask you to switch it to Live mode or go through app review; an app only used by the Page's own admins normally does not need public approval.</p>
+
+  <h3>Part 2. Get your Page's ID and token</h3>
+  <ol style="line-height:1.6" start="7">
+    <li>Open the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>. Under <b>Meta App</b> pick your app.</li>
+    <li>Under <b>Permissions</b> add <code>pages_manage_posts</code>, <code>pages_read_engagement</code> and <code>pages_show_list</code>, then press <b>Generate Access Token</b>. In Facebook's pop-up continue as yourself and <b>select your Page</b> when it asks which Pages to allow.</li>
+    <li>Clear the box at the top completely (Ctrl+A, Delete) and type <code>me/accounts</code>, then press <b>Submit</b>. Your Page appears with its <code>id</code> (the Page ID) and a long <code>access_token</code>.</li>
+    <li>Make the token last. Open the <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener">Access Token Debugger</a>, paste your <i>user</i> token (the one in the Explorer's Access Token box), and press <b>Extend Access Token</b>. Put that new user token back in the Explorer (or generate again), run <code>me/accounts</code> once more, and use <i>that</i> Page token. Paste it into the debugger to confirm it says <b>Expires: Never</b>.</li>
+    <li>Copy the Page <code>id</code> and <code>access_token</code> into the boxes above. Press <b>Save and check connection</b>, then <b>Save and send a test post</b>. Look at your Page, then press <b>Delete test post</b> in the log below.</li>
+  </ol>
+
+  <details>
+    <summary style="cursor:pointer"><b>Something went wrong? Common problems</b></summary>
+    <ul style="line-height:1.6">
+      <li><b>"Invalid Scopes: pages_read_engagement" (or another permission) when generating the token.</b> The app has not been given that permission yet. Do step 6 (Use cases, Customize, add the permissions). Facebook adds <code>pages_read_engagement</code> automatically when you ask for <code>pages_manage_posts</code>, so it must be enabled on the app.</li>
+      <li><b>The permission is missing from the Explorer's dropdown.</b> Same cause. Add it in the app's Use cases first, then reload the Explorer.</li>
+      <li><b><code>me/accounts</code> returns an empty list.</b> The app was not given access to your Page. Generate the token again and tick your Page in the pop-up, or on facebook.com open Settings, then Business integrations, then your app, then Edit and tick the Page. If your Page is managed through a business portfolio, ask for the Page directly instead: type <code>YOUR_PAGE_ID?fields=name,access_token</code> in the box (your Page ID is on the Page's About section or in Meta Business Suite settings).</li>
+      <li><b>"Invalid 'fields' param" in the Explorer.</b> Old text is still in the box. Select everything in the box, delete it, and type the request fresh.</li>
+      <li><b>"Error validating access token: session has expired" (code 190).</b> The token expired or was revoked. Repeat Part 2, and do step 10 so the new one does not expire.</li>
+      <li><b>"Check connection" fails but you think the token is right.</b> The check reads your Page's name, which can need an extra permission. Try <b>Save and send a test post</b>; if that works, posting is fine.</li>
+      <li><b>Meta asks for Live mode, app review or business verification.</b> That is only needed if people other than you use the app. For your own Page, stay in the free Standard access and ignore review prompts. If a permission error persists, copy the exact message into a search or send it to whoever supports your site.</li>
+    </ul>
+  </details>
+
+  <h3>Keep it safe</h3>
+  <ul style="line-height:1.6">
+    <li>The Page token lets anyone post as your Page. Never paste it, or a screenshot showing it, into emails, chats or support tickets.</li>
+    <li>If a token gets exposed, remove the app on facebook.com under Settings, then Business integrations. That cancels its tokens. Then repeat Part 2 for a fresh one.</li>
+    <li>The token is stored in your site's database and is never shown again after saving. To disconnect, tick "Remove the saved token" above.</li>
+  </ul>
 </div>
 
 <?php if ($log): ?>
