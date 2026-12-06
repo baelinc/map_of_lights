@@ -1,0 +1,13 @@
+# Never commit live data, secrets, backups or visitor-uploaded photos
+data/*
+!data/.htaccess
+!data/index.html
+uploads/*
+!uploads/.htaccess
+!uploads/index.html
+config.local.php
+*.sqlite
+*.sqlite3
+*.db
+*.log
+.DS_Store
