@@ -87,6 +87,7 @@ admin_head('Dashboard', 'dash');
       <td>
         <div class="row-actions">
           <a class="btn sm" href="edit.php?id=<?= (int)$d['id'] ?>"><i class="fa-solid fa-pen"></i> <?= $d['status'] === 'pending' ? 'Review' : 'Edit' ?></a>
+          <?php if ($d['contact_email'] !== ''): ?><a class="btn sm ghost" href="message.php?id=<?= (int)$d['id'] ?>" title="Email the owner"><i class="fa-regular fa-envelope"></i></a><?php endif; ?>
           <?php foreach ([
               ['approve', 'Approve', 'ok', $d['status'] === 'pending' || $d['status'] === 'rejected'],
               ['reject', 'Reject', 'danger', $d['status'] === 'pending'],

@@ -84,13 +84,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($do === 'submissions') {
         $email = clean_text($_POST['notify_email'] ?? '', 120);
         $from = clean_text($_POST['mail_from'] ?? '', 120);
-        if (($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || ($from !== '' && !filter_var($from, FILTER_VALIDATE_EMAIL))) {
+        $replyTo = clean_text($_POST['reply_to_email'] ?? '', 120);
+        if (($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || ($from !== '' && !filter_var($from, FILTER_VALIDATE_EMAIL)) || ($replyTo !== '' && !filter_var($replyTo, FILTER_VALIDATE_EMAIL))) {
             flash('One of the email addresses does not look right.', 'err');
         } else {
             set_setting('allow_submissions', !empty($_POST['allow_submissions']) ? '1' : '0');
             set_setting('submission_notice', clean_text($_POST['submission_notice'] ?? '', 240));
             set_setting('notify_email', $email);
             set_setting('mail_from', $from);
+            set_setting('reply_to_email', $replyTo);
             set_setting('email_submitters', !empty($_POST['email_submitters']) ? '1' : '0');
             set_setting('turnstile_site', clean_text($_POST['turnstile_site'] ?? '', 80));
             $sec = clean_text($_POST['turnstile_secret'] ?? '', 120);
@@ -217,6 +219,7 @@ admin_head('Settings', 'settings');
     <div class="grid2">
       <label>Email me when someone submits <input type="email" name="notify_email" maxlength="120" value="<?= e($S['notify_email']) ?>"></label>
       <label>"Send emails from" address <small>(a real mailbox on your domain works best)</small> <input type="email" name="mail_from" maxlength="120" value="<?= e($S['mail_from']) ?>" placeholder="lights@onthehill.us"></label>
+      <label>Replies to messages you send to owners go to <small>(leave empty to use the "Email me" address above)</small> <input type="email" name="reply_to_email" maxlength="120" value="<?= e($S['reply_to_email']) ?>" placeholder="<?= e($S['notify_email']) ?>"></label>
     </div>
     <label class="inline"><input type="checkbox" name="email_submitters" value="1" <?= $S['email_submitters'] === '1' ? 'checked' : '' ?>> Email submitters when their display is approved</label>
 

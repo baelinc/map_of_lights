@@ -147,3 +147,6 @@ Scripts and styles carry a version stamp (their file date), and the service work
 
 ### County check without internet lookups
 The county of an address is looked up with the FCC service. If your host cannot reach it, the program now falls back to the county outlines in `includes/counties`, so out-of-area addresses are still caught (outlines are simplified, so a spot within a few hundred metres of a county line can go either way).
+
+### Messaging display owners
+On the display list (envelope button) or a display's edit page, **Message owner** emails the contact address on file. It goes out from your normal "Send emails from" address, with Reply-To set to the address chosen under Settings ("Replies to messages you send to owners go to", falling back to the notification email). A greeting and sign-off are added, you can email yourself a copy, and everything sent is logged on that page. Moderators can use it too.

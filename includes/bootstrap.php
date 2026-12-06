@@ -352,6 +352,22 @@ function migrate(PDO $pdo): void
         }
         $pdo->exec('PRAGMA user_version = 13');
     }
+    if ($v < 14) {
+        // messages the admin team sends to display owners
+        $pdo->exec('CREATE TABLE IF NOT EXISTS sent_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            display_id INTEGER NOT NULL DEFAULT 0,
+            to_email TEXT NOT NULL DEFAULT "",
+            subject TEXT NOT NULL DEFAULT "",
+            body TEXT NOT NULL DEFAULT "",
+            sent_by TEXT NOT NULL DEFAULT "",
+            reply_to TEXT NOT NULL DEFAULT "",
+            mailed INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT ""
+        )');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS sent_display ON sent_messages(display_id)');
+        $pdo->exec('PRAGMA user_version = 14');
+    }
 }
 
 /* ---- two-step login (TOTP, RFC 6238: works with Google/Microsoft Authenticator, Authy, 1Password…) ---- */
@@ -554,6 +570,7 @@ const DEFAULT_SETTINGS = [
     'submission_notice' => 'Every submission is reviewed by a real person before it appears on the map.',
     'notify_email'      => '',
     'mail_from'         => '',
+    'reply_to_email'    => '',
     'email_submitters'  => '1',
     'turnstile_site'    => '',
     'turnstile_secret'  => '',
@@ -1134,7 +1151,7 @@ function admin_logged_in(): bool
 }
 
 /** Pages a moderator may open. */
-const MOD_PAGES = ['index.php', 'edit.php', 'edits.php', 'messages.php', 'action.php', 'security.php', 'logout.php'];
+const MOD_PAGES = ['index.php', 'edit.php', 'edits.php', 'messages.php', 'message.php', 'action.php', 'security.php', 'logout.php'];
 
 function require_admin(): void
 {
@@ -1920,4 +1937,17 @@ function asset_v(string $rel): string
 {
     $f = dirname(__DIR__) . '/' . $rel;
     return $rel . '?v=' . (is_file($f) ? filemtime($f) : 0);
+}
+
+
+/** Where owners' replies go: the "replies" address if set, otherwise the notification address. */
+function reply_to_address(): string
+{
+    foreach (['reply_to_email', 'notify_email'] as $k) {
+        $v = trim(setting($k));
+        if ($v !== '' && filter_var($v, FILTER_VALIDATE_EMAIL)) {
+            return $v;
+        }
+    }
+    return '';
 }

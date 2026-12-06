@@ -278,7 +278,8 @@ admin_head($existing ? 'Edit display' : 'Add display', 'edit');
   <p class="muted" style="margin-top:0">Lets the owner propose changes (details, hours, logo, photos, links). Their changes wait in <a href="edits.php">Change requests</a> until you approve them.
     <?php if ($existing['edit_token_at']): ?>Current link created <?= e($existing['edit_token_at']) ?>.<?php else: ?>No link has been sent yet.<?php endif; ?>
     Contact email on file: <b><?= $existing['contact_email'] !== '' ? e($existing['contact_email']) : 'none (add one above and save first)' ?></b></p>
-  <p style="margin-top:0"><a href="../sign.php?d=<?= (int)$id ?>" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Yard sign with QR code</a></p>
+  <p style="margin-top:0"><a href="../sign.php?d=<?= (int)$id ?>" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Yard sign with QR code</a>
+    <?php if ($existing['contact_email'] !== ''): ?> · <a href="message.php?id=<?= (int)$id ?>"><i class="fa-regular fa-envelope"></i> Send the owner a message</a><?php endif; ?></p>
   <?php $curLink = current_edit_link_url((int)$id); ?>
   <?php if ($curLink): ?>
     <label style="margin-top:6px">Current link <small class="muted">(only you can see this)</small></label>
