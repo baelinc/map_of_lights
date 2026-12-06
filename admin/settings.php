@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             delete_site_icon();
         }
         set_setting('site_logo_only', !empty($_POST['site_logo_only']) ? '1' : '0');
+        set_setting('install_fab', !empty($_POST['install_fab']) ? '1' : '0');
         [$newLogo, $e1] = save_image($_FILES['site_logo'] ?? null, 'sitelogo', 700, true);
         [$newIcon, $e2] = save_image($_FILES['site_icon'] ?? null, 'siteicon', 1024, true);
         if ($e1 || $e2) {
@@ -164,6 +165,7 @@ admin_head('Settings', 'settings');
         <?php if ($S['site_logo'] !== ''): ?><div style="margin:8px 0;background:#0a0f24;padding:10px;border-radius:10px;display:inline-block"><img src="../<?= e(upload_url($S['site_logo'])) ?>" alt="Current logo" style="max-height:60px;max-width:240px"></div>
           <label class="inline"><input type="checkbox" name="remove_logo" value="1"> Remove the logo (go back to 🎄)</label>
           <label class="inline"><input type="checkbox" name="site_logo_only" value="1" <?= $S['site_logo_only'] === '1' ? 'checked' : '' ?>> Show only the logo (hide the title and tagline text next to it)</label><?php endif; ?>
+          <label class="inline"><input type="checkbox" name="install_fab" value="1" <?= $S['install_fab'] === '1' ? 'checked' : '' ?>> Show a floating "Install app" tab on the map page (only appears on phones and browsers that can install it)</label>
       </div>
       <div>
         <label>Icon <small class="muted">(square works best, at least 512×512. Used for the browser tab, and for the phone home screen when someone installs the app)</small>

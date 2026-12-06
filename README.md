@@ -150,3 +150,6 @@ The county of an address is looked up with the FCC service. If your host cannot 
 
 ### Messaging display owners
 On the display list (envelope button) or a display's edit page, **Message owner** emails the contact address on file. It goes out from your normal "Send emails from" address, with Reply-To set to the address chosen under Settings ("Replies to messages you send to owners go to", falling back to the notification email). A greeting and sign-off are added, you can email yourself a copy, and everything sent is logged on that page. Moderators can use it too.
+
+### Floating install tab
+On phones and browsers that can install the site as an app, a small "Install app" tab floats on the right edge of the map page (iPhones get the "Share, then Add to Home Screen" tip). Visitors can hide it with the x (it stays hidden for two weeks). Turn it off under Settings > Branding.

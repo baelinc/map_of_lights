@@ -293,3 +293,14 @@ html[data-theme="light"] .notice-card { background: linear-gradient(160deg, #fff
 .brand-logo { height: 46px; width: auto; max-width: 200px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,209,102,.45)); }
 .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 640px) { .brand-logo { height: 38px; max-width: 140px; } }
+
+/* floating "install as an app" tab on the right edge */
+.install-fab { position: fixed; right: 0; bottom: 26%; z-index: 1500; display: flex; align-items: stretch; filter: drop-shadow(0 6px 16px rgba(0,0,0,.45)); animation: fabin .5s ease both; }
+.install-fab[hidden] { display: none; }
+.install-fab #install-fab-go { display: flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 800; color: #1b1030; background: linear-gradient(135deg, var(--gold, #ffd166), #ff9f43); padding: 11px 14px 11px 16px; border-radius: 14px 0 0 14px; }
+.install-fab #install-fab-go i { font-size: 1.15rem; }
+.install-fab .x { border: 0; cursor: pointer; width: 22px; background: rgba(8,12,32,.85); color: #fff; font-size: 1.1rem; line-height: 1; }
+.install-fab:hover #install-fab-go { filter: brightness(1.08); }
+@keyframes fabin { from { transform: translateX(100%); } to { transform: none; } }
+@media (max-width: 700px) { .install-fab { bottom: 120px; } .install-fab #install-fab-go { padding: 9px 11px; } .install-fab #install-fab-go span { font-size: .85rem; } }
+@media print, (prefers-reduced-motion: reduce) { .install-fab { animation: none; } }

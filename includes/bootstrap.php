@@ -582,6 +582,7 @@ const DEFAULT_SETTINGS = [
     'auto_backup'       => '1',
     'voting_on'         => '1',
     'site_logo'         => '',    // header logo image (file name in uploads/)
+    'install_fab'       => '1',   // floating "install as an app" tab on the map page
     'site_logo_only'    => '0',   // hide the title text next to the logo
     'site_icon'         => '',    // JSON of generated icon file names
     'maintenance_on'    => '0',

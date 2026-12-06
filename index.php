@@ -410,6 +410,12 @@ $boot = [
 </div>
 <?php endif; ?>
 
+<?php if (setting('install_fab') === '1'): ?>
+<div id="install-fab" class="install-fab" hidden>
+  <button type="button" id="install-fab-go" aria-label="Install this as an app"><i class="fa-solid fa-mobile-screen-button"></i><span>Install app</span></button>
+  <button type="button" id="install-fab-x" class="x" aria-label="Hide this" title="Hide">&times;</button>
+</div>
+<?php endif; ?>
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>

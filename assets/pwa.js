@@ -23,12 +23,29 @@
     },
     onchange: function (f) { listeners.push(f); }
   };
-  var btn = document.getElementById('install-app');
-  if (!btn) return;
-  function sync() { btn.hidden = !window.MOL_INSTALL.can(); }
-  window.MOL_INSTALL.onchange(sync); sync();
-  btn.addEventListener('click', function (ev) {
+  function go(ev) {
     ev.preventDefault();
     if (window.MOL_INSTALL.ios()) alert(window.MOL_INSTALL.iosHelp); else window.MOL_INSTALL.prompt();
-  });
+  }
+  var btn = document.getElementById('install-app');
+  if (btn) {
+    var sync = function () { btn.hidden = !window.MOL_INSTALL.can(); };
+    window.MOL_INSTALL.onchange(sync); sync();
+    btn.addEventListener('click', go);
+  }
+  // floating side tab; hidden for two weeks once dismissed
+  var fab = document.getElementById('install-fab');
+  if (fab) {
+    var KEY = 'mol_fab_hide';
+    var hiddenUntil = 0;
+    try { hiddenUntil = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) { /* storage blocked */ }
+    var dismissed = hiddenUntil > Date.now();
+    var syncFab = function () { fab.hidden = dismissed || !window.MOL_INSTALL.can(); };
+    window.MOL_INSTALL.onchange(syncFab); syncFab();
+    document.getElementById('install-fab-go').addEventListener('click', go);
+    document.getElementById('install-fab-x').addEventListener('click', function () {
+      dismissed = true; syncFab();
+      try { localStorage.setItem(KEY, String(Date.now() + 14 * 86400000)); } catch (e) { /* ignore */ }
+    });
+  }
 })();
