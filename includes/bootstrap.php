@@ -1991,11 +1991,15 @@ function fb_graph(string $method, string $path, array $params = []): array
     if ($base) {
         $url = rtrim($base, '/') . '/' . ltrim($path, '/');
     }
+    if ($method === 'DELETE') {            // Graph API deletes take the token in the query string
+        $url .= '?' . http_build_query($params);
+        $params = [];
+    }
     if (!function_exists('curl_init')) {
         $ctx = stream_context_create(['http' => [
             'method' => $method, 'timeout' => 10, 'ignore_errors' => true,
             'header' => "User-Agent: MapOfLights/1.0\r\nContent-Type: application/x-www-form-urlencoded\r\n",
-            'content' => $method === 'POST' ? http_build_query($params) : '',
+            'content' => $method !== 'GET' ? http_build_query($params) : '',
         ]]);
         $out = @file_get_contents($method === 'GET' ? $url . '?' . http_build_query($params) : $url, false, $ctx);
         $code = 0;
@@ -2009,8 +2013,8 @@ function fb_graph(string $method, string $path, array $params = []): array
     $ch = curl_init($method === 'GET' ? $url . '?' . http_build_query($params) : $url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_USERAGENT => 'MapOfLights/1.0', CURLOPT_FOLLOWLOCATION => false]);
-    if ($method === 'POST') {
-        curl_setopt($ch, CURLOPT_POST, true);
+    if ($method === 'POST' || $method === 'DELETE') {
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
     }
     $out = curl_exec($ch);
@@ -2082,4 +2086,45 @@ function fb_post_display(int $id, bool $force = false): array
     } catch (Throwable $e) {
         return [false, 'Facebook post failed: ' . substr($e->getMessage(), 0, 160)];
     }
+}
+
+
+/** The most recent approved display, used as the sample for previews and test posts. */
+function fb_sample_display(): ?array
+{
+    return row('SELECT * FROM displays WHERE status="approved" ORDER BY approved_at DESC, id DESC LIMIT 1');
+}
+
+/** Publishes a clearly marked test post (does not count as a display's post). Returns [ok, text]. */
+function fb_test_post(): array
+{
+    if (!fb_ready()) {
+        return [false, 'Enter the Page ID and the Page access token first.'];
+    }
+    $d = fb_sample_display();
+    $msg = $d ? fb_message($d) : 'New on the ' . setting('site_title') . '!';
+    $link = $d ? base_url() . '/?d=' . (int)$d['id'] : base_url() . '/';
+    [$code, $j] = fb_graph('POST', setting('fb_page_id') . '/feed', ['message' => "[TEST POST, safe to ignore]\n\n" . $msg, 'link' => $link]);
+    if ($code === 200 && !empty($j['id'])) {
+        q('INSERT INTO fb_posts (display_id,fb_post_id,ok,error,created_at) VALUES (0,?,1,"test",?)', [(string)$j['id'], now()]);
+        return [true, 'Test post published on your Page. Check it, then use "Delete test post" below.'];
+    }
+    $err = fb_error_text($j, $code);
+    q('INSERT INTO fb_posts (display_id,fb_post_id,ok,error,created_at) VALUES (0,"",0,?,?)', ['Test failed: ' . $err, now()]);
+    return [false, $err];
+}
+
+/** Removes a post this site made from the Page (only ones it logged itself). */
+function fb_delete_post(int $logId): array
+{
+    $r = row('SELECT * FROM fb_posts WHERE id=? AND ok=1 AND fb_post_id<>""', [$logId]);
+    if (!$r) {
+        return [false, 'That post was not found.'];
+    }
+    [$code, $j] = fb_graph('DELETE', $r['fb_post_id']);
+    if ($code === 200 && !empty($j['success'])) {
+        q('UPDATE fb_posts SET ok=2, error=? WHERE id=?', [$r['display_id'] ? 'deleted' : 'test deleted', $logId]);
+        return [true, 'The post was deleted from your Page.'];
+    }
+    return [false, fb_error_text($j, $code)];
 }

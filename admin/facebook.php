@@ -10,7 +10,7 @@ if (!is_full_admin()) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $do = (string)($_POST['do'] ?? 'save');
-    if ($do === 'save' || $do === 'check') {
+    if ($do === 'save' || $do === 'check' || $do === 'test') {
         $pageId = preg_replace('/\D/', '', (string)($_POST['fb_page_id'] ?? '')) ?? '';
         $token = trim((string)($_POST['fb_token'] ?? ''));
         $tpl = clean_text($_POST['fb_template'] ?? '', 900, true);
@@ -27,9 +27,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($do === 'check') {
             [$ok, $msg] = fb_check();
             flash($msg, $ok ? 'ok' : 'err');
+        } elseif ($do === 'test') {
+            [$ok, $msg] = fb_test_post();
+            flash($msg, $ok ? 'ok' : 'err');
         } else {
             flash(!empty($_POST['fb_on']) && !fb_ready() ? 'Saved, but automatic posting stays off until a Page ID and token are entered.' : 'Facebook settings saved.');
         }
+    } elseif ($do === 'delete') {
+        [$ok, $msg] = fb_delete_post((int)($_POST['log_id'] ?? 0));
+        flash($msg, $ok ? 'ok' : 'err');
     } elseif ($do === 'retry') {
         $id = (int)($_POST['id'] ?? 0);
         [$ok, $msg] = fb_post_display($id, true);
@@ -62,7 +68,13 @@ admin_head('Facebook', 'facebook');
       <textarea name="fb_template" rows="5" maxlength="900"><?= e($S['fb_template']) ?></textarea></label>
     <button class="btn primary" type="submit" name="do" value="save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
     <button class="btn ghost" type="submit" name="do" value="check"><i class="fa-solid fa-plug"></i> Save and check connection</button>
+    <button class="btn ghost" type="submit" name="do" value="test" data-confirm="This publishes a real post on your Facebook Page, marked as a test, using your most recent approved display as the example. You can delete it from here afterwards. Continue?"><i class="fa-regular fa-paper-plane"></i> Save and send a test post</button>
   </form>
+  <?php $sample = fb_sample_display(); if ($sample): ?>
+  <h3 style="margin-bottom:6px">Preview of a post (using "<?= e($sample['name']) ?>")</h3>
+  <div class="panel-box" style="white-space:pre-wrap;padding:12px"><?= e(fb_message($sample)) ?></div>
+  <p class="muted" style="margin:6px 0 0">Facebook also adds a link card with the display's photo and name under this text. Shows your saved text; press Save to update it.</p>
+  <?php endif; ?>
 </div>
 
 <div class="box">
@@ -85,9 +97,11 @@ admin_head('Facebook', 'facebook');
     <?php foreach ($log as $r): ?>
     <tr>
       <td><?= e($r['created_at']) ?></td>
-      <td><?= e($r['name'] ?? ('#' . $r['display_id'])) ?></td>
-      <td><?php if ($r['ok']): ?>✅ Posted<?= $r['fb_post_id'] !== '' ? ' · <a href="https://www.facebook.com/' . e($r['fb_post_id']) . '" target="_blank" rel="noopener">view</a>' : '' ?><?php else: ?>⚠️ <?= e($r['error']) ?><?php endif; ?></td>
-      <td><?php if (!$r['ok'] && $r['name'] !== null): ?>
+      <td><?= (int)$r['display_id'] === 0 ? 'Test' : e($r['name'] ?? ('#' . $r['display_id'])) ?></td>
+      <td><?php if ((int)$r['ok'] === 2): ?>🗑 Deleted from your Page<?php elseif ($r['ok']): ?>✅ <?= (int)$r['display_id'] === 0 ? 'Test post' : 'Posted' ?><?= $r['fb_post_id'] !== '' ? ' · <a href="https://www.facebook.com/' . e($r['fb_post_id']) . '" target="_blank" rel="noopener">view</a>' : '' ?><?php else: ?>⚠️ <?= e($r['error']) ?><?php endif; ?></td>
+      <td><?php if ((int)$r['ok'] === 1 && (int)$r['display_id'] === 0 && $r['fb_post_id'] !== ''): ?>
+        <form method="post" data-confirm="Delete this test post from your Facebook Page?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="log_id" value="<?= (int)$r['id'] ?>"><button class="btn sm danger" type="submit">Delete test post</button></form>
+      <?php elseif (!$r['ok'] && $r['name'] !== null): ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="do" value="retry"><input type="hidden" name="id" value="<?= (int)$r['display_id'] ?>"><button class="btn sm" type="submit">Retry</button></form>
       <?php endif; ?></td>
     </tr>

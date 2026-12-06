@@ -272,15 +272,21 @@ admin_head($existing ? 'Edit display' : 'Add display', 'edit');
   </div>
 </form>
 
-<?php if ($existing && $existing['status'] === 'approved' && is_full_admin() && fb_ready()): ?>
-<?php $fbLast = row('SELECT * FROM fb_posts WHERE display_id=? ORDER BY id DESC LIMIT 1', [(int)$id]); ?>
+<?php if ($existing && $existing['status'] === 'approved' && is_full_admin()): ?>
+<?php $fbLast = row('SELECT * FROM fb_posts WHERE display_id=? AND ok IN (0,1) ORDER BY id DESC LIMIT 1', [(int)$id]); ?>
 <div class="box">
   <h2><i class="fa-brands fa-facebook"></i> Facebook</h2>
-  <p class="muted" style="margin-top:0"><?php if ($fbLast && $fbLast['ok']): ?>Posted to your Page on <?= e($fbLast['created_at']) ?> UTC.<?php elseif ($fbLast): ?>The last attempt failed: <?= e($fbLast['error']) ?><?php else: ?>Not posted to your Page yet.<?php endif; ?></p>
-  <form method="post" action="action.php" data-confirm="Post this display to your Facebook Page now?">
-    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$id ?>"><input type="hidden" name="do" value="fb_post">
-    <button class="btn <?= ($fbLast && $fbLast['ok']) ? 'ghost' : 'primary' ?>" type="submit"><i class="fa-brands fa-facebook"></i> <?= ($fbLast && $fbLast['ok']) ? 'Post again' : 'Post to Facebook' ?></button>
-  </form>
+  <?php if (!fb_ready()): ?>
+    <p class="muted" style="margin-top:0">Facebook is not connected yet. <a href="facebook.php">Set it up</a> to post displays to your Page from here.</p>
+  <?php else: ?>
+    <p class="muted" style="margin-top:0"><?php if ($fbLast && $fbLast['ok']): ?>Posted to your Page on <?= e($fbLast['created_at']) ?> UTC.<?php elseif ($fbLast): ?>The last attempt failed: <?= e($fbLast['error']) ?><?php else: ?>Not posted to your Page yet. You can post this display now, even if it has been live for a while.<?php endif; ?></p>
+    <details style="margin:0 0 10px"><summary class="muted" style="cursor:pointer">Preview of the post</summary>
+      <div class="panel-box" style="white-space:pre-wrap;padding:12px;margin-top:6px"><?= e(fb_message($existing)) ?></div></details>
+    <form method="post" action="action.php" data-confirm="Post this display to your Facebook Page now?">
+      <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$id ?>"><input type="hidden" name="do" value="fb_post">
+      <button class="btn <?= ($fbLast && $fbLast['ok']) ? 'ghost' : 'primary' ?>" type="submit"><i class="fa-brands fa-facebook"></i> <?= ($fbLast && $fbLast['ok']) ? 'Post again' : 'Post to Facebook' ?></button>
+    </form>
+  <?php endif; ?>
 </div>
 <?php endif; ?>
 

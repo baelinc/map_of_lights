@@ -159,3 +159,5 @@ A **Share** button in the header opens a share panel for the whole site: Faceboo
 
 ### Facebook Page posts
 Admin > Facebook connects your Facebook Page. With "Post automatically" on, approving a display publishes a post (your editable text with {name}, {city}, {description}, {categories}, {site}, {url}) plus a link to the display, using the Graph API `POST /{page-id}/feed` with a Page access token. Each display is posted once automatically; a Facebook error never blocks the approval, and any display can be posted or re-posted from its edit page. Recent attempts, with errors and a Retry button, are listed on the Facebook page. Full admins only. The token is stored in your site's database and never shown again.
+
+On Admin > Facebook, **Save and send a test post** publishes a clearly marked test post (using your latest approved display as the example) so you can check it on your Page, and **Delete test post** removes it again. A preview of the post text is shown above the log. Any approved display can also be posted by hand from its own edit page, even if it has been live for a while.
