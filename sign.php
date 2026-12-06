@@ -22,7 +22,7 @@ $sp = row('SELECT * FROM sponsors WHERE active=1 ORDER BY sort,id LIMIT 1');
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Yard sign · <?= e($d['name']) ?></title>
-<link rel="stylesheet" href="assets/sign.css?v=1">
+<link rel="stylesheet" href="<?= e(asset_v('assets/sign.css')) ?>">
 </head><body>
 <div class="bar no-print">
   <button id="print" type="button">🖨️ Print this sign</button>
@@ -40,5 +40,5 @@ $sp = row('SELECT * FROM sponsors WHERE active=1 ORDER BY sort,id LIMIT 1');
   <?php if ($sp): ?><div class="spons">Map of Lights is brought to you by <b><?= e($sp['name']) ?></b></div><?php endif; ?>
 </main>
 <script src="assets/qrcode.js"></script>
-<script src="assets/sign.js?v=1"></script>
+<script src="<?= e(asset_v('assets/sign.js')) ?>"></script>
 </body></html>

@@ -10,6 +10,10 @@ if (isset($_GET['data'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: private, max-age=3600');
     if ($_GET['data'] === 'index') {
+        if (!is_file(__DIR__ . '/../includes/counties/index.json')) {
+            http_response_code(404);
+            exit('[]');
+        }
         readfile(__DIR__ . '/../includes/counties/index.json');
     } elseif (preg_match('/^\d{2}$/', (string)($_GET['shape'] ?? '')) && is_file(__DIR__ . '/../includes/counties/shapes/' . $_GET['shape'] . '.json')) {
         readfile(__DIR__ . '/../includes/counties/shapes/' . $_GET['shape'] . '.json');

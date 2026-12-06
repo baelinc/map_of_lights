@@ -131,13 +131,21 @@
     s.c.forEach(function (c) { if (on) sel[c[0]] = true; else delete sel[c[0]]; });
     renderChosen(); renderList(); drawCounties(on);
   }
-  fetch('area.php?data=index', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+  function listFail(why) {
+    stateSel.innerHTML = '<option value="">Could not load the list</option>';
+    list.innerHTML = '<span class="muted">The county list could not be loaded (' + why + '). Try reloading the page with Ctrl+F5 (Cmd+Shift+R on a Mac). If it keeps happening, the folder <code>includes/counties</code> may be missing from the server.</span>';
+  }
+  fetch('area.php?data=index', { credentials: 'same-origin' }).then(function (r) {
+    if (!r.ok) throw new Error('server answered ' + r.status);
+    return r.json();
+  }).then(function (j) {
+    if (!Array.isArray(j) || !j.length) throw new Error('the list file is empty or missing');
     index = j;
     index.forEach(function (s) { s.c.forEach(function (c) { names[c[0]] = labelFor(s, c) + ', ' + s.a; }); });
     stateSel.innerHTML = '<option value="">— choose a state —</option>' + index.map(function (s) { return '<option value="' + s.f + '">' + s.n + '</option>'; }).join('');
     var first = Object.keys(sel)[0]; if (first) stateSel.value = stateOf(first);
     renderChosen(); renderList(); drawCounties(Object.keys(sel).length > 0 && pts.length < 3);
-  });
+  }).catch(function (err) { listFail(err && err.message ? err.message : 'unknown problem'); });
   stateSel.onchange = function () { filter.value = ''; renderList(); };
   filter.oninput = renderList;
   document.getElementById('co-all').onclick = function () { bulk(true); };

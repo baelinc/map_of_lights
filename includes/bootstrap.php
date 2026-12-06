@@ -1863,3 +1863,11 @@ function make_icon_variants(string $srcName): ?array
     }
     return $out;
 }
+
+
+/** "assets/app.js" -> "assets/app.js?v=<file time>" so browsers and the phone app never use an old saved copy after an update. */
+function asset_v(string $rel): string
+{
+    $f = dirname(__DIR__) . '/' . $rel;
+    return $rel . '?v=' . (is_file($f) ? filemtime($f) : 0);
+}

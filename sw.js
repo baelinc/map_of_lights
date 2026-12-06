@@ -1,5 +1,5 @@
 /* Map of Lights service worker: lets the map open with no signal (last-seen displays, saved tour, shell). */
-var V = 'mol-v1', PAGES = V + '-pages', DATA = V + '-data', STATIC = V + '-static', TILES = V + '-tiles';
+var V = 'mol-v2', PAGES = V + '-pages', DATA = V + '-data', STATIC = V + '-static', TILES = V + '-tiles';
 var OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title>' +
   '<body style="font-family:system-ui;background:#0a0f24;color:#fff;text-align:center;padding:15vh 24px"><div style="font-size:64px">🎄</div>' +
   '<h1>You are offline</h1><p>Open the map once with a connection and it will be saved for next time.</p><p><a style="color:#ffd166" href="./">Try again</a></p>';
@@ -60,7 +60,7 @@ self.addEventListener('fetch', function (e) {
       return;
     }
     if (path === 'api.php') { e.respondWith(networkFirst(req, DATA)); return; }
-    if (/^assets\//.test(path)) { e.respondWith(staleWhileRevalidate(req, STATIC)); return; }
+    if (/^assets\//.test(path)) { e.respondWith(networkFirst(req, STATIC)); return; } // always the newest copy when online; saved copy only when offline
     if (/^uploads\//.test(path)) { e.respondWith(staleWhileRevalidate(req, STATIC, 150)); return; }
     return;
   }

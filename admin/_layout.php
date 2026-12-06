@@ -48,7 +48,7 @@ function admin_head(string $title, string $active = ''): void
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="../assets/admin.css?v=2">
+<link rel="stylesheet" href="../<?= e(asset_v('assets/admin.css')) ?>">
 </head><body>
 <div class="shell">
   <nav class="side">
@@ -76,9 +76,9 @@ function admin_foot(string $script = ''): void
   </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="../assets/imgshrink.js?v=2"></script>
-<script src="../assets/admin.js?v=1"></script>
-<?php foreach (array_filter(explode(',', $script)) as $s): ?><script src="../assets/<?= e($s) ?>"></script>
+<script src="../<?= e(asset_v('assets/imgshrink.js')) ?>"></script>
+<script src="../<?= e(asset_v('assets/admin.js')) ?>"></script>
+<?php foreach (array_filter(explode(',', $script)) as $s): ?><script src="../<?= e(asset_v('assets/' . $s)) ?>"></script>
 <?php endforeach; ?>
 </body></html>
 <?php

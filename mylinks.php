@@ -73,7 +73,7 @@ $ts = turnstile_enabled();
 <title>Get your edit link · <?= e($title) ?></title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="<?= e(asset_v('assets/style.css')) ?>">
 <?php if ($ts): ?><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><?php endif; ?>
 </head><body>
 <header class="topbar"><div class="topbar-inner"><div class="brand"><span class="brand-star">🎄</span><div><h1><?= e($title) ?></h1><p>Update your listing</p></div></div></div></header>

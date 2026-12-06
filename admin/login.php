@@ -107,7 +107,7 @@ if ($pend && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['code'])) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin login</title>
-<link rel="stylesheet" href="../assets/admin.css?v=1">
+<link rel="stylesheet" href="../<?= e(asset_v('assets/admin.css')) ?>">
 </head><body class="auth-body">
 <div class="auth-card">
   <div class="auth-logo">🎅</div>

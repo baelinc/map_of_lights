@@ -28,7 +28,7 @@ function edit_page_open(string $title, string $heading): void
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="<?= e(asset_v('assets/style.css')) ?>">
 </head><body>
 <header class="topbar"><div class="topbar-inner"><div class="brand"><span class="brand-star">🎄</span><div><h1><?= e($title) ?></h1><p>Update your listing</p></div></div></div></header>
 <div class="modal static"><div class="modal-card">
@@ -37,9 +37,9 @@ function edit_page_open(string $title, string $heading): void
 
 function edit_page_close(bool $withMap = false): void
 {
-    echo '</div></div><script src="assets/imgshrink.js?v=2"></script>';
+    echo '</div></div><script src="' . e(asset_v('assets/imgshrink.js')) . '"></script>';
     if ($withMap) {
-        echo '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/edit.js?v=2"></script>';
+        echo '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="' . e(asset_v('assets/edit.js')) . '"></script>';
     }
     echo '</body></html>';
 }

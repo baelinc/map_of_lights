@@ -140,3 +140,7 @@ admin/           login, dashboard, edit, display types, sponsors, settings, CSV 
 includes/        core code (blocked from web)    data/   database (blocked from web)
 uploads/         logos and photos            assets/     CSS + JavaScript
 ```
+
+
+### After an update
+Scripts and styles carry a version stamp (their file date), and the service worker always fetches the newest copy of `assets/` when online, so an update shows up on the first page load. If the county list on Admin > Service area ever shows an error instead of loading, reload with Ctrl+F5 and check that the `includes/counties` folder is on the server.

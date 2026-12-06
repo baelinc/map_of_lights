@@ -110,7 +110,7 @@ $boot = [
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="<?= e(asset_v('assets/style.css')) ?>">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -413,8 +413,8 @@ $boot = [
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="assets/imgshrink.js?v=2"></script>
-<script src="assets/pwa.js?v=2"></script>
-<script src="assets/app.js?v=15"></script>
+<script src="<?= e(asset_v('assets/imgshrink.js')) ?>"></script>
+<script src="<?= e(asset_v('assets/pwa.js')) ?>"></script>
+<script src="<?= e(asset_v('assets/app.js')) ?>"></script>
 </body>
 </html>
