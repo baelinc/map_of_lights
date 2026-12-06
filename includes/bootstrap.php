@@ -577,6 +577,7 @@ const DEFAULT_SETTINGS = [
     'area_on'           => '0',   // only accept displays inside the drawn area
     'area_name'         => '',
     'area_poly'         => '[]',  // JSON [[lat,lng],...]
+    'area_counties'     => '[]',  // JSON list of 5-digit county/parish FIPS codes
     'area_action'       => 'block', // block | flag
     'area_notice_on'    => '0',   // show the notice at the top of the add-a-display form
     'area_message'      => '',
@@ -1628,10 +1629,119 @@ function area_poly(): array
     return count($out) >= 3 ? array_slice($out, 0, 300) : [];
 }
 
-/** True when displays are being checked against the drawn area. */
+/** Counties/parishes the admin ticked, as 5-digit FIPS codes. */
+function area_counties(): array
+{
+    $j = json_decode(setting('area_counties', '[]'), true);
+    $out = [];
+    foreach (is_array($j) ? $j : [] as $f) {
+        if (is_string($f) && preg_match('/^\d{5}$/', $f)) {
+            $out[$f] = $f;
+        }
+    }
+    return array_slice(array_values($out), 0, 400);
+}
+
+/** True when displays are being checked against the drawn shape and/or the chosen counties. */
 function area_enforced(): bool
 {
-    return setting('area_on') === '1' && area_poly() !== [];
+    return setting('area_on') === '1' && (area_poly() !== [] || area_counties() !== []);
+}
+
+/** All states with their counties: [{f: '22', a: 'LA', n: 'Louisiana', c: [['22003','Allen'],...]}, ...] */
+function county_index(): array
+{
+    static $idx = null;
+    if ($idx === null) {
+        $j = json_decode((string)@file_get_contents(__DIR__ . '/counties/index.json'), true);
+        $idx = is_array($j) ? $j : [];
+    }
+    return $idx;
+}
+
+/** "Calcasieu Parish, LA" for a FIPS code ('' if unknown). */
+function county_label(string $fips): string
+{
+    foreach (county_index() as $s) {
+        if ($s['f'] === substr($fips, 0, 2)) {
+            foreach ($s['c'] as $c) {
+                if ($c[0] === $fips) {
+                    $word = $s['a'] === 'LA' ? ' Parish' : ($s['a'] === 'AK' || $s['a'] === 'PR' || $s['a'] === 'DC' ? '' : ' County');
+                    return $c[1] . $word . ', ' . $s['a'];
+                }
+            }
+        }
+    }
+    return '';
+}
+
+/** A readable name for the chosen counties, e.g. "Allen, Beauregard and Calcasieu Parishes, Louisiana". */
+function counties_auto_name(array $fipsList): string
+{
+    $by = [];
+    foreach (county_index() as $s) {
+        foreach ($s['c'] as $c) {
+            if (in_array($c[0], $fipsList, true)) {
+                $by[$s['n']]['names'][] = $c[1];
+                $by[$s['n']]['la'] = $s['a'] === 'LA';
+            }
+        }
+    }
+    if (!$by || count($fipsList) > 12) {
+        return count($fipsList) > 0 ? 'the selected counties' : '';
+    }
+    $parts = [];
+    foreach ($by as $state => $x) {
+        $n = $x['names'];
+        $word = ($x['la'] ? 'Parish' : 'County');
+        $word = count($n) > 1 ? ($x['la'] ? 'Parishes' : 'Counties') : $word;
+        $last = array_pop($n);
+        $parts[] = ($n ? implode(', ', $n) . ' and ' : '') . $last . ' ' . $word . ', ' . $state;
+    }
+    return implode('; ', $parts);
+}
+
+/** Which county a point is in, using the free FCC lookup (cached). Returns ['fips','name'] or null. */
+function county_of_point(float $lat, float $lng): ?array
+{
+    $key = 'pt:' . round($lat, 4) . ',' . round($lng, 4);
+    $c = row('SELECT county FROM county_cache WHERE k=?', [$key]);
+    if ($c && strpos($c['county'], '|') !== false) {
+        [$f, $n] = explode('|', $c['county'], 2);
+        return ['fips' => $f, 'name' => $n];
+    }
+    $base = getenv('MOL_FCC_URL') ?: 'https://geo.fcc.gov/api/census/area';
+    $r = http_request($base . '?format=json&lat=' . round($lat, 6) . '&lon=' . round($lng, 6), null, 6);
+    $j = $r ? json_decode($r, true) : null;
+    $f = (string)($j['results'][0]['county_fips'] ?? '');
+    if (!preg_match('/^\d{5}$/', $f)) {
+        return null;
+    }
+    $n = (string)($j['results'][0]['county_name'] ?? '');
+    q('INSERT OR REPLACE INTO county_cache (k,county,ts) VALUES (?,?,?)', [$key, $f . '|' . substr($n, 0, 60), time()]);
+    return ['fips' => $f, 'name' => $n];
+}
+
+/** Is a point inside the area? Returns [status, county|null]; status is inside | outside | unknown. */
+function area_point_status(float $lat, float $lng, ?array $poly = null, ?array $counties = null): array
+{
+    $poly = $poly ?? area_poly();
+    $counties = $counties ?? area_counties();
+    $inPoly = $poly && point_in_poly($lat, $lng, $poly);
+    $county = null;
+    if ($counties) {
+        $county = county_of_point($lat, $lng);
+        if ($county && in_array($county['fips'], $counties, true)) {
+            return ['inside', $county];
+        }
+    }
+    if ($inPoly) {
+        return ['inside', $county];
+    }
+    if ($counties && !$county) {
+        return ['unknown', null]; // could not tell which county this is
+    }
+    return ['outside', $county];
 }
 
 /** The notice text (admin can edit it; {area} becomes the area name). */
@@ -1640,6 +1750,9 @@ function area_message(): string
     $m = trim(setting('area_message'));
     $m = $m !== '' ? $m : AREA_DEFAULT_MESSAGE;
     $name = trim(setting('area_name'));
+    if ($name === '') {
+        $name = counties_auto_name(area_counties());
+    }
     return str_replace('{area}', $name !== '' ? $name : 'our service area', $m);
 }
 
@@ -1660,22 +1773,27 @@ function point_in_poly(float $lat, float $lng, array $poly): bool
 
 /**
  * Decides where an address really is (we look it up ourselves; a pin the visitor dragged is not trusted
- * when the address can be found). Returns ['inside'|'outside'|'unknown', lat|null, lng|null].
+ * when the address can be found). Returns [inside|outside|unknown, lat|null, lng|null, county label].
  */
-function area_check(array $d): array
+function area_check(array $d, ?array $poly = null, ?array $counties = null): array
 {
-    $poly = area_poly();
-    if (!$poly) {
-        return ['inside', null, null];
+    $poly = $poly ?? area_poly();
+    $counties = $counties ?? area_counties();
+    if (!$poly && !$counties) {
+        return ['inside', null, null, ''];
     }
     $g = geocode('', ['street' => $d['address'] ?? '', 'city' => $d['city'] ?? '', 'state' => $d['state'] ?? '', 'zip' => $d['zip'] ?? '']);
     if ($g) {
-        return [point_in_poly((float)$g[0], (float)$g[1], $poly) ? 'inside' : 'outside', (float)$g[0], (float)$g[1]];
+        $lat = (float)$g[0];
+        $lng = (float)$g[1];
+    } elseif (isset($d['lat'], $d['lng']) && $d['lat'] !== null && $d['lat'] !== '') {
+        $lat = (float)$d['lat'];
+        $lng = (float)$d['lng'];
+    } else {
+        return ['unknown', null, null, ''];
     }
-    if (isset($d['lat'], $d['lng']) && $d['lat'] !== null && $d['lat'] !== '') {
-        return [point_in_poly((float)$d['lat'], (float)$d['lng'], $poly) ? 'inside' : 'outside', (float)$d['lat'], (float)$d['lng']];
-    }
-    return ['unknown', null, null];
+    [$st, $county] = area_point_status($lat, $lng, $poly, $counties);
+    return [$st, $lat, $lng, $county ? county_label($county['fips']) ?: $county['name'] : ''];
 }
 
 

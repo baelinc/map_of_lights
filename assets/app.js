@@ -657,8 +657,11 @@
     };
     var areaWarn = function (lat, lng) {
       var w = $('#area-warn'); if (!w || !boot.area) return;
-      var out = !inArea(lat, lng, boot.area.poly);
-      w.hidden = !out; if (out) w.querySelector('span').textContent = boot.area.msg;
+      var show = function (out) { w.hidden = !out; if (out) w.querySelector('span').textContent = boot.area.msg; };
+      if (!boot.area.counties) { show(!inArea(lat, lng, boot.area.poly)); return; }
+      // counties/parishes: the server knows exactly which county this spot is in
+      fetch('geocode.php?check=1&lat=' + lat + '&lng=' + lng, { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); }).then(function (j) { show(j.status === 'outside'); }).catch(function () {});
     };
     var setPin = function (lat, lng) {
       $('#f-lat').value = lat.toFixed(6);

@@ -67,7 +67,7 @@ if ($preview) {
 
 $boot = [
     'notices' => $notices,
-    'area' => area_enforced() ? ['poly' => area_poly(), 'msg' => area_message(), 'flag' => setting('area_action') === 'flag'] : null,
+    'area' => area_enforced() ? ['poly' => area_poly(), 'counties' => area_counties() !== [], 'msg' => area_message(), 'flag' => setting('area_action') === 'flag'] : null,
     'lat'   => (float)$S['map_lat'],
     'lng'   => (float)$S['map_lng'],
     'zoom'  => (int)$S['map_zoom'],
@@ -415,6 +415,6 @@ $boot = [
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="assets/imgshrink.js?v=2"></script>
 <script src="assets/pwa.js?v=2"></script>
-<script src="assets/app.js?v=14"></script>
+<script src="assets/app.js?v=15"></script>
 </body>
 </html>

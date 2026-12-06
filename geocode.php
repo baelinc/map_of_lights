@@ -9,6 +9,16 @@ if (!installed()) {
 if (!rate_limit('geo:' . ip_hash(), 30, 600)) {
     json_out(['ok' => false, 'error' => 'Too many lookups. Please wait a few minutes.'], 429);
 }
+// Pin check for the add-a-display form: is this spot inside the service area?
+if (isset($_GET['check'])) {
+    $la = $_GET['lat'] ?? '';
+    $ln = $_GET['lng'] ?? '';
+    if (!is_numeric($la) || !is_numeric($ln) || !area_enforced()) {
+        json_out(['ok' => true, 'status' => 'inside']);
+    }
+    [$st] = area_point_status((float)$la, (float)$ln);
+    json_out(['ok' => true, 'status' => $st]);
+}
 $p = [];
 foreach (['address' => 'street', 'city' => 'city', 'state' => 'state', 'zip' => 'zip'] as $in => $k) {
     $p[$k] = clean_text($_GET[$in] ?? '', 160);

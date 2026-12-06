@@ -111,12 +111,12 @@ if ((int)$dup > 0) {
 // Service area (only when the admin turned it on and drew an area)
 $areaNote = '';
 if (!$errors && area_enforced()) {
-    [$where, $alat, $alng] = area_check($d);
+    [$where, $alat, $alng, $acounty] = area_check($d);
     if ($where === 'outside' && setting('area_action') !== 'flag') {
         json_out(['ok' => false, 'error' => area_message(), 'out_of_area' => true, 'refresh_token' => true], 422);
     }
     if ($where === 'outside') {
-        $areaNote = 'OUTSIDE the service area (' . trim(setting('area_name')) . ') - please review.';
+        $areaNote = 'OUTSIDE the service area' . ($acounty !== '' ? ' (location is in ' . $acounty . ')' : '') . ' - please review.';
     } elseif ($where === 'unknown') {
         $areaNote = 'Could not verify the address is inside the service area - please check the pin.';
     }
