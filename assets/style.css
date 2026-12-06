@@ -283,3 +283,8 @@ html[data-theme="light"] .notice-card { background: linear-gradient(160deg, #fff
 .notice-tip { font-size: .9rem; opacity: .9; margin: 10px 0 0; }
 
 .btn.show small { opacity: .85; font-weight: 600; }
+
+/* service-area notice on the add-a-display form */
+.area-notice { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; padding: 10px 14px; border-radius: 12px;
+  background: rgba(255, 209, 102, .16); border: 1px solid #ffd166; line-height: 1.4; }
+.area-notice i { margin-top: 3px; color: #ffd166; }

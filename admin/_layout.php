@@ -8,6 +8,14 @@ function admin_head(string $title, string $active = ''): void
     $pending = (int)val('SELECT COUNT(*) FROM displays WHERE status="pending"');
     $edits = (int)val('SELECT COUNT(*) FROM display_edits WHERE status="pending"');
     $unread = (int)val('SELECT COUNT(*) FROM messages WHERE is_read=0');
+    // quietly look for a new version at most twice a day (short timeout so a slow GitHub never slows the admin)
+    require_once __DIR__ . '/../includes/updater.php';
+    $uc = json_decode(setting('update_cache', '{}'), true) ?: [];
+    if (is_full_admin() && (time() - (int)($uc['ts'] ?? 0)) > 43200 && (time() - (int)($_SESSION['upd_try'] ?? 0)) > 3600) {
+        $_SESSION['upd_try'] = time();
+        $uc = upd_latest(true, 3);
+    }
+    $updateReady = is_full_admin() && !empty($uc['sha']) && setting('installed_sha') !== '' && setting('installed_sha') !== $uc['sha'];
     $nav = [
         'dash'       => ['index.php',      'fa-gauge-high',      'Dashboard'],
         'renewals'   => ['renewals.php',   'fa-rotate',          'Yearly renewal'],
@@ -16,12 +24,17 @@ function admin_head(string $title, string $active = ''): void
         'edit'       => ['edit.php',       'fa-plus',            'Add display'],
         'voting'     => ['voting.php',     'fa-trophy',          "People's Choice"],
         'analytics'  => ['analytics.php',  'fa-chart-line',      'Analytics'],
+        'area'       => ['area.php',       'fa-draw-polygon',    'Service area'],
         'notices'    => ['notices.php',    'fa-bell',            'Pop-up notices'],
         'categories' => ['categories.php', 'fa-tags',            'Display types'],
         'sponsors'   => ['sponsors.php',   'fa-handshake',       'Sponsors'],
         'backups'    => ['backups.php',    'fa-life-ring',       'Backups'],
+        'updates'    => ['updates.php',    'fa-cloud-arrow-down', 'Updates'],
         'settings'   => ['settings.php',   'fa-gear',            'Settings'],
     ];
+    if (!is_full_admin()) {
+        unset($nav['updates']);
+    }
     $nav['security'] = ['security.php', 'fa-shield-halved', is_full_admin() ? 'Security & users' : 'My security'];
     if (!is_full_admin()) {
         $nav = array_filter($nav, fn($k) => in_array(basename($k[0]), MOD_PAGES, true));
@@ -43,6 +56,7 @@ function admin_head(string $title, string $active = ''): void
       <a class="nav <?= $active === $k ? 'active' : '' ?>" href="<?= $href ?>"><i class="fa-solid <?= $icon ?>"></i> <?= $label ?>
         <?php if ($k === 'dash' && $pending): ?><span class="badge-n"><?= $pending ?></span><?php endif; ?>
         <?php if ($k === 'edits' && $edits): ?><span class="badge-n"><?= $edits ?></span><?php endif; ?>
+        <?php if ($k === 'updates' && $updateReady): ?><span class="badge-n">new</span><?php endif; ?>
         <?php if ($k === 'messages' && $unread): ?><span class="badge-n"><?= $unread ?></span><?php endif; ?></a>
     <?php endforeach; ?>
     <a class="nav" href="../" target="_blank"><i class="fa-solid fa-map"></i> View site</a>

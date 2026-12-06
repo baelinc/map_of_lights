@@ -147,6 +147,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     unset($ref);
+    // moving the display to a new address: it must still be inside the service area
+    if (!$errors && area_enforced() && setting('area_action') !== 'flag'
+        && ($d['address'] !== $disp['address'] || $d['city'] !== $disp['city'] || $d['state'] !== $disp['state'] || $d['zip'] !== $disp['zip'])) {
+        if (area_check($d)[0] === 'outside') {
+            $errors[] = area_message();
+        }
+    }
     if ($errors) {
         $_SESSION['edit_keep'][$id] = $keep;
         $keptNote = ($keep['logo'] ?? '') || ($keep['photo'] ?? '') || !empty($keep['gallery']);

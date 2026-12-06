@@ -67,6 +67,7 @@ if ($preview) {
 
 $boot = [
     'notices' => $notices,
+    'area' => area_enforced() ? ['poly' => area_poly(), 'msg' => area_message(), 'flag' => setting('area_action') === 'flag'] : null,
     'lat'   => (float)$S['map_lat'],
     'lng'   => (float)$S['map_lng'],
     'zoom'  => (int)$S['map_zoom'],
@@ -108,7 +109,7 @@ $boot = [
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -266,6 +267,7 @@ $boot = [
     <button class="modal-x" id="modal-x" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
     <div id="form-wrap">
       <h2 id="modal-title">🎁 Add your lights to the map</h2>
+      <?php if ($S['area_notice_on'] === '1'): ?><div class="area-notice" role="note"><i class="fa-solid fa-location-dot"></i> <span><?= e(area_message()) ?></span></div><?php endif; ?>
       <p class="muted"><?= e($S['submission_notice']) ?> Fields marked <b class="req">*</b> are required.</p>
       <div class="form-error" id="form-error" hidden role="alert"></div>
 
@@ -321,6 +323,7 @@ $boot = [
           </div>
           <button class="btn small" type="button" id="btn-geocode"><i class="fa-solid fa-location-dot"></i> Find my address on the map</button>
           <small id="geo-status" class="muted"></small>
+          <div class="area-notice" id="area-warn" hidden role="alert"><i class="fa-solid fa-location-dot"></i> <span></span></div>
           <div id="mini-map" hidden></div>
           <small class="muted" id="mini-hint" hidden>Drag the pin to the exact spot if it is a little off.</small>
         </fieldset>
@@ -411,6 +414,6 @@ $boot = [
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="assets/imgshrink.js?v=2"></script>
 <script src="assets/pwa.js?v=2"></script>
-<script src="assets/app.js?v=13"></script>
+<script src="assets/app.js?v=14"></script>
 </body>
 </html>

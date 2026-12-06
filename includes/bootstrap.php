@@ -565,6 +565,18 @@ const DEFAULT_SETTINGS = [
     'auto_backup'       => '1',
     'voting_on'         => '1',
     'maintenance_on'    => '0',
+    'update_repo'       => 'baelinc/map_of_lights',
+    'update_branch'     => 'main',
+    'update_token'      => '',
+    'update_cache'      => '{}',
+    'installed_sha'     => '',
+    'installed_at'      => '',
+    'area_on'           => '0',   // only accept displays inside the drawn area
+    'area_name'         => '',
+    'area_poly'         => '[]',  // JSON [[lat,lng],...]
+    'area_action'       => 'block', // block | flag
+    'area_notice_on'    => '0',   // show the notice at the top of the add-a-display form
+    'area_message'      => '',
     'maintenance_msg'   => '',
     'season_year'       => '',
     'season_started'    => '',
@@ -1591,4 +1603,74 @@ function maintenance_gate(): void
 }
 if (PHP_SAPI !== 'cli') {
     maintenance_gate();
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Service area: only accept displays inside a polygon the admin draws */
+/* ------------------------------------------------------------------ */
+const AREA_DEFAULT_MESSAGE = 'Thank you to everyone who wants to contribute to our page! At this time we are only accepting displays located in {area}.';
+
+/** The saved polygon as a clean list of [lat, lng] pairs (empty when none is drawn). */
+function area_poly(): array
+{
+    $j = json_decode(setting('area_poly', '[]'), true);
+    $out = [];
+    foreach (is_array($j) ? $j : [] as $p) {
+        if (is_array($p) && count($p) >= 2 && is_numeric($p[0]) && is_numeric($p[1])
+            && abs((float)$p[0]) <= 90 && abs((float)$p[1]) <= 180) {
+            $out[] = [round((float)$p[0], 5), round((float)$p[1], 5)];
+        }
+    }
+    return count($out) >= 3 ? array_slice($out, 0, 300) : [];
+}
+
+/** True when displays are being checked against the drawn area. */
+function area_enforced(): bool
+{
+    return setting('area_on') === '1' && area_poly() !== [];
+}
+
+/** The notice text (admin can edit it; {area} becomes the area name). */
+function area_message(): string
+{
+    $m = trim(setting('area_message'));
+    $m = $m !== '' ? $m : AREA_DEFAULT_MESSAGE;
+    $name = trim(setting('area_name'));
+    return str_replace('{area}', $name !== '' ? $name : 'our service area', $m);
+}
+
+/** Ray-casting point-in-polygon test. */
+function point_in_poly(float $lat, float $lng, array $poly): bool
+{
+    $in = false;
+    $n = count($poly);
+    for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
+        [$yi, $xi] = $poly[$i];
+        [$yj, $xj] = $poly[$j];
+        if ((($yi > $lat) !== ($yj > $lat)) && ($lng < ($xj - $xi) * ($lat - $yi) / (($yj - $yi) ?: 1e-12) + $xi)) {
+            $in = !$in;
+        }
+    }
+    return $in;
+}
+
+/**
+ * Decides where an address really is (we look it up ourselves; a pin the visitor dragged is not trusted
+ * when the address can be found). Returns ['inside'|'outside'|'unknown', lat|null, lng|null].
+ */
+function area_check(array $d): array
+{
+    $poly = area_poly();
+    if (!$poly) {
+        return ['inside', null, null];
+    }
+    $g = geocode('', ['street' => $d['address'] ?? '', 'city' => $d['city'] ?? '', 'state' => $d['state'] ?? '', 'zip' => $d['zip'] ?? '']);
+    if ($g) {
+        return [point_in_poly((float)$g[0], (float)$g[1], $poly) ? 'inside' : 'outside', (float)$g[0], (float)$g[1]];
+    }
+    if (isset($d['lat'], $d['lng']) && $d['lat'] !== null && $d['lat'] !== '') {
+        return [point_in_poly((float)$d['lat'], (float)$d['lng'], $poly) ? 'inside' : 'outside', (float)$d['lat'], (float)$d['lng']];
+    }
+    return ['unknown', null, null];
 }

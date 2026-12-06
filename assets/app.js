@@ -646,9 +646,24 @@
   if (modal) {
     var form = $('#sub-form'), miniMap = null, miniPin = null, tsId = null, capMode = 'image';
 
+    // service area: warn early if the pin is outside the area the site owner drew (the server checks again)
+    var inArea = function (lat, lng, poly) {
+      var inside = false;
+      for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        var yi = poly[i][0], xi = poly[i][1], yj = poly[j][0], xj = poly[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
+    };
+    var areaWarn = function (lat, lng) {
+      var w = $('#area-warn'); if (!w || !boot.area) return;
+      var out = !inArea(lat, lng, boot.area.poly);
+      w.hidden = !out; if (out) w.querySelector('span').textContent = boot.area.msg;
+    };
     var setPin = function (lat, lng) {
       $('#f-lat').value = lat.toFixed(6);
       $('#f-lng').value = lng.toFixed(6);
+      areaWarn(lat, lng);
     };
     var showError = function (msg) {
       var el = $('#form-error'); el.textContent = msg; el.hidden = false;

@@ -108,6 +108,20 @@ if ((int)$dup > 0) {
     $errors[] = 'This display (or address) is already listed or waiting for review. Need a change? Please contact us.';
 }
 
+// Service area (only when the admin turned it on and drew an area)
+$areaNote = '';
+if (!$errors && area_enforced()) {
+    [$where, $alat, $alng] = area_check($d);
+    if ($where === 'outside' && setting('area_action') !== 'flag') {
+        json_out(['ok' => false, 'error' => area_message(), 'out_of_area' => true, 'refresh_token' => true], 422);
+    }
+    if ($where === 'outside') {
+        $areaNote = 'OUTSIDE the service area (' . trim(setting('area_name')) . ') - please review.';
+    } elseif ($where === 'unknown') {
+        $areaNote = 'Could not verify the address is inside the service area - please check the pin.';
+    }
+}
+
 if ($errors) {
     json_out(['ok' => false, 'error' => implode(' ', $errors), 'errors' => $errors, 'refresh_token' => true], 422);
 }
@@ -138,8 +152,8 @@ $vals = [];
 foreach ($cols as $c) {
     $vals[] = $d[$c];
 }
-$cols = array_merge($cols, ['logo', 'photo', 'gallery', 'status', 'source', 'ip_hash', 'created_at', 'updated_at']);
-$vals = array_merge($vals, [$logo ?? '', $photo ?? '', json_encode($gallery), 'pending', 'public', ip_hash(), now(), now()]);
+$cols = array_merge($cols, ['admin_notes', 'logo', 'photo', 'gallery', 'status', 'source', 'ip_hash', 'created_at', 'updated_at']);
+$vals = array_merge($vals, [$areaNote, $logo ?? '', $photo ?? '', json_encode($gallery), 'pending', 'public', ip_hash(), now(), now()]);
 
 try {
     q('INSERT INTO displays (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')', $vals);
