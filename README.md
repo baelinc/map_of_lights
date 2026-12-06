@@ -153,3 +153,6 @@ On the display list (envelope button) or a display's edit page, **Message owner*
 
 ### Floating install tab
 On phones a small "Install app" tab always floats on the right edge of the map page: one tap installs when the browser allows it, otherwise it shows the "menu, then Add to Home screen" (Android) or "Share, then Add to Home Screen" (iPhone) steps. Desktop browsers only show it when they offer install. Visitors can hide it with the x (it stays hidden for two weeks). Turn it off under Settings > Branding.
+
+### Sharing
+A **Share** button in the header opens a share panel for the whole site: Facebook, X, Threads, Bluesky, WhatsApp, text message, email, copy link, and (on phones) the phone's own share sheet. The same panel is used by each display's Share button and by "Share tour". Shares are counted in Analytics, and shared links show the site or display photo and name as a preview.

@@ -129,6 +129,7 @@ $boot = [
       <div class="countdown" id="countdown" title="Days until Christmas"></div>
       <button class="btn ghost" id="btn-snow" type="button" title="Toggle snow" aria-pressed="false"><i class="fa-regular fa-snowflake"></i><span class="hide-sm"> Snow</span></button>
       <button class="btn ghost" id="btn-theme" type="button" title="Switch map style"><i class="fa-solid fa-circle-half-stroke"></i><span class="hide-sm"> Day/Night</span></button>
+      <button class="btn ghost" id="btn-share" type="button" title="Share this site"><i class="fa-solid fa-share-nodes"></i><span class="hide-sm"> Share</span></button>
       <?php if ($boot['open']): ?>
       <button class="btn primary" id="btn-add" type="button"><i class="fa-solid fa-plus"></i> Add your lights</button>
       <?php endif; ?>
@@ -421,6 +422,7 @@ $boot = [
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="<?= e(asset_v('assets/imgshrink.js')) ?>"></script>
 <script src="<?= e(asset_v('assets/pwa.js')) ?>"></script>
+<script src="<?= e(asset_v('assets/share.js')) ?>"></script>
 <script src="<?= e(asset_v('assets/app.js')) ?>"></script>
 </body>
 </html>

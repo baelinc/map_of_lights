@@ -400,6 +400,7 @@
     if (s) s.onclick = function () {
       var url = location.origin + location.pathname + '?d=' + d.id;
       track('share', d.id);
+      if (window.MOL_SHARE) { MOL_SHARE.open({ title: d.name + ' · Christmas lights', text: 'Check out ' + d.name + ' on the light map:', url: url }); return; }
       if (navigator.share) { navigator.share({ title: d.name, url: url }).catch(function () {}); return; }
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { s.innerHTML = '<i class="fa-solid fa-check"></i> Link copied'; });
     };
@@ -519,6 +520,7 @@
   function shareTour() {
     var url = location.origin + location.pathname + '?tour=' + tour.join(',');
     var b = $('#tour-share');
+    if (window.MOL_SHARE) { MOL_SHARE.open({ title: 'My light tour', text: 'Check out my Christmas light tour:', url: url, onshare: function () { track('share', 0); } }); return; }
     if (navigator.share) { navigator.share({ title: 'My light tour', text: 'Check out my Christmas light tour:', url: url }).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { var o = b.innerHTML; b.innerHTML = '<i class="fa-solid fa-check"></i> Link copied'; setTimeout(function () { b.innerHTML = o; }, 1800); });
     else window.prompt('Copy this link:', url);
@@ -569,6 +571,12 @@
   $('#btn-clear2').onclick = clearFilters;
   $('#tour-optimize').onclick = optimizeTour;
   $('#tour-share').onclick = shareTour;
+  var shareBtn = $('#btn-share');
+  if (shareBtn) shareBtn.onclick = function () {
+    var home = location.origin + location.pathname;
+    var t = (document.querySelector('meta[property="og:site_name"]') || {}).content || document.title;
+    if (window.MOL_SHARE) MOL_SHARE.open({ title: t, text: 'Find Christmas light displays near you on ' + t + ':', url: home, onshare: function () { track('share', 0); } });
+  };
   $('#tour-clear').onclick = function () { tour = []; saveTour(); renderTour(); render(); };
   var qTimer;
   $('#q').addEventListener('input', function (e) { clearTimeout(qTimer); var v = e.target.value.trim(); qTimer = setTimeout(function () { filters.q = v; render(); }, 150); });
