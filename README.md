@@ -165,3 +165,6 @@ On Admin > Facebook, **Save and send a test post** publishes a clearly marked te
 The Facebook page contains a full step-by-step setup guide (creating the app with the "Manage everything on your Page" use case, adding the permissions, getting a non-expiring Page token) and a troubleshooting list for the errors people commonly hit.
 
 In the display list, each approved display has a Facebook button: grey = not posted yet, green with a check = already posted, red with ! = the last attempt failed (click to retry). Clicking asks for confirmation, posts, and returns to the same list. The "write a message to the owner" button uses a speech-bubble icon so it is not confused with the envelope that emails the private edit link.
+
+### Trusted owners
+On a display's admin edit page, tick **Trusted owner** and that owner's changes (made through their private edit link) go live immediately instead of waiting in the change-request queue. Trusted displays show a green check in the display list, and you get a short "already live" email. A trusted owner who changes the address to one that cannot be placed on the map still goes to review, and the service-area rules still apply. Untick the box to go back to approving each change.

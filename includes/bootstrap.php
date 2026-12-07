@@ -381,6 +381,14 @@ function migrate(PDO $pdo): void
         $pdo->exec('CREATE INDEX IF NOT EXISTS fb_display ON fb_posts(display_id)');
         $pdo->exec('PRAGMA user_version = 15');
     }
+    if ($v < 16) {
+        // "trusted" displays: the owner's edits go live without waiting for approval
+        $cols = array_column($pdo->query('PRAGMA table_info(displays)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+        if (!in_array('trusted', $cols, true)) {
+            $pdo->exec('ALTER TABLE displays ADD COLUMN trusted INTEGER NOT NULL DEFAULT 0');
+        }
+        $pdo->exec('PRAGMA user_version = 16');
+    }
 }
 
 /* ---- two-step login (TOTP, RFC 6238: works with Google/Microsoft Authenticator, Authy, 1Password…) ---- */
@@ -2127,4 +2135,57 @@ function fb_delete_post(int $logId): array
         return [true, 'The post was deleted from your Page.'];
     }
     return [false, fb_error_text($j, $code)];
+}
+
+
+/** Applies an approved change request to the live display. */
+function apply_edit(array $edit): void
+{
+    $pl = json_decode($edit['payload'], true) ?: [];
+    $id = (int)$edit['display_id'];
+    $disp = row('SELECT * FROM displays WHERE id=?', [$id]);
+    if (!$disp) {
+        return;
+    }
+    $sets = [];
+    $vals = [];
+    foreach (array_keys(EDIT_FIELDS) as $k) {
+        if (array_key_exists($k, $pl)) {
+            $sets[] = "$k=?";
+            $vals[] = $pl[$k];
+        }
+    }
+    // images
+    $logo = $disp['logo'];
+    $photo = $disp['photo'];
+    if (!empty($pl['new_logo'])) { delete_upload($logo); $logo = $pl['new_logo']; }
+    elseif (!empty($pl['remove_logo'])) { delete_upload($logo); $logo = ''; }
+    if (!empty($pl['new_photo'])) { delete_upload($photo); $photo = $pl['new_photo']; }
+    elseif (!empty($pl['remove_photo'])) { delete_upload($photo); $photo = ''; }
+    $sets[] = 'logo=?'; $vals[] = $logo;
+    $sets[] = 'photo=?'; $vals[] = $photo;
+    // extra photos: keep what's there, drop the ones the owner removed, add the new ones (max GALLERY_MAX)
+    $gal = gallery_list($disp['gallery']);
+    $rm = gallery_list($pl['remove_gallery'] ?? []);
+    $gone = array_intersect($gal, $rm);
+    $gal = array_values(array_diff($gal, $rm));
+    delete_gallery_files($gone);
+    foreach (gallery_list($pl['new_gallery'] ?? []) as $nf) {
+        if (count($gal) < GALLERY_MAX) { $gal[] = $nf; } else { delete_upload($nf); }
+    }
+    $sets[] = 'gallery=?'; $vals[] = json_encode($gal);
+    $sets[] = 'updated_at=?'; $vals[] = now();
+    $vals[] = $id;
+    q('UPDATE displays SET ' . implode(',', $sets) . ' WHERE id=?', $vals);
+    if (isset($pl['cats']) && is_array($pl['cats'])) {
+        set_display_categories($id, array_map('intval', $pl['cats']));
+    }
+}
+
+function discard_edit_images(array $edit): void
+{
+    $pl = json_decode($edit['payload'], true) ?: [];
+    delete_upload($pl['new_logo'] ?? '');
+    delete_upload($pl['new_photo'] ?? '');
+    delete_gallery_files(gallery_list($pl['new_gallery'] ?? []));
 }

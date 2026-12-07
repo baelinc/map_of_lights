@@ -84,7 +84,7 @@ admin_head('Dashboard', 'dash');
     <tr>
       <td class="thumb"><?php if ($d['logo']): ?><img src="<?= e(upload_url($d['logo'], '../')) ?>" alt=""><?php else: ?>🎄<?php endif; ?></td>
       <td>
-        <strong><?= e($d['name']) ?></strong><?= $d['featured'] ? ' ⭐' : '' ?><?= $d['halloween'] ? ' 🎃' : '' ?><br>
+        <strong><?= e($d['name']) ?></strong><?= $d['featured'] ? ' ⭐' : '' ?><?= !empty($d['trusted']) ? ' <span title="Trusted owner: edits go live without approval">✅</span>' : '' ?><?= $d['halloween'] ? ' 🎃' : '' ?><br>
         <small><?= e($d['address']) ?>, <?= e($d['city']) ?></small>
         <?php if ($d['lat'] === null): ?><br><small style="color:#ff8b94">⚠ no map location yet</small><?php endif; ?>
       </td>

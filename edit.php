@@ -199,6 +199,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $payload['remove_gallery'] = $rmExisting;
         $payload['addr_changed'] = $addrChanged;
 
+        // Trusted displays: the owner's changes go live at once (an address that could not be placed on the map still waits for review)
+        if (!empty($disp['trusted']) && !($addrChanged && ($payload['lat'] ?? null) === null)) {
+            if ($pendingRow) {
+                q('DELETE FROM display_edits WHERE id=?', [$pendingRow['id']]);
+            }
+            apply_edit(['display_id' => $id, 'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE)]);
+            if (setting('notify_email') !== '') {
+                send_mail(setting('notify_email'), 'Trusted update (live): ' . $disp['name'],
+                    "The owner of \"" . $disp['name'] . "\" (a trusted display) changed their listing. The changes are already live.\n\nSee it:\n" . base_url() . "/admin/edit.php?id=$id\n");
+            }
+            header('Location: edit.php?t=' . $token . '&live=1');
+            exit;
+        }
         if ($pendingRow) {
             q('DELETE FROM display_edits WHERE id=?', [$pendingRow['id']]); // newest request replaces the older one
         }
@@ -241,6 +254,7 @@ edit_page_open($title, 'Edit your listing');
     <button class="btn" type="submit">Yes, we're decorating this year!</button></form>
 </div>
 <?php endif; ?>
+<?php if (isset($_GET['live'])): ?><div class="ok-banner">✅ Saved! Your changes are live on the map now.</div><?php endif; ?>
 <?php if (isset($_GET['sent'])): ?><div class="ok-banner">✅ Thank you! Your changes were sent and are waiting for review. You can come back to this page and send more changes any time.
   <?php if (!empty($pending['new_logo']) || !empty($pending['new_photo']) || !empty($pending['remove_logo']) || !empty($pending['remove_photo'])): ?><br>📷 Pictures received:
     <?= !empty($pending['new_logo']) ? 'new logo ✔ ' : '' ?><?= !empty($pending['new_photo']) ? 'new photo ✔ ' : '' ?><?= !empty($pending['remove_logo']) ? 'logo removal ✔ ' : '' ?><?= !empty($pending['remove_photo']) ? 'photo removal ✔' : '' ?>

@@ -2,58 +2,6 @@
 declare(strict_types=1);
 require __DIR__ . '/_layout.php';
 
-/** Applies an approved change request to the live display. */
-function apply_edit(array $edit): void
-{
-    $pl = json_decode($edit['payload'], true) ?: [];
-    $id = (int)$edit['display_id'];
-    $disp = row('SELECT * FROM displays WHERE id=?', [$id]);
-    if (!$disp) {
-        return;
-    }
-    $sets = [];
-    $vals = [];
-    foreach (array_keys(EDIT_FIELDS) as $k) {
-        if (array_key_exists($k, $pl)) {
-            $sets[] = "$k=?";
-            $vals[] = $pl[$k];
-        }
-    }
-    // images
-    $logo = $disp['logo'];
-    $photo = $disp['photo'];
-    if (!empty($pl['new_logo'])) { delete_upload($logo); $logo = $pl['new_logo']; }
-    elseif (!empty($pl['remove_logo'])) { delete_upload($logo); $logo = ''; }
-    if (!empty($pl['new_photo'])) { delete_upload($photo); $photo = $pl['new_photo']; }
-    elseif (!empty($pl['remove_photo'])) { delete_upload($photo); $photo = ''; }
-    $sets[] = 'logo=?'; $vals[] = $logo;
-    $sets[] = 'photo=?'; $vals[] = $photo;
-    // extra photos: keep what's there, drop the ones the owner removed, add the new ones (max GALLERY_MAX)
-    $gal = gallery_list($disp['gallery']);
-    $rm = gallery_list($pl['remove_gallery'] ?? []);
-    $gone = array_intersect($gal, $rm);
-    $gal = array_values(array_diff($gal, $rm));
-    delete_gallery_files($gone);
-    foreach (gallery_list($pl['new_gallery'] ?? []) as $nf) {
-        if (count($gal) < GALLERY_MAX) { $gal[] = $nf; } else { delete_upload($nf); }
-    }
-    $sets[] = 'gallery=?'; $vals[] = json_encode($gal);
-    $sets[] = 'updated_at=?'; $vals[] = now();
-    $vals[] = $id;
-    q('UPDATE displays SET ' . implode(',', $sets) . ' WHERE id=?', $vals);
-    if (isset($pl['cats']) && is_array($pl['cats'])) {
-        set_display_categories($id, array_map('intval', $pl['cats']));
-    }
-}
-
-function discard_edit_images(array $edit): void
-{
-    $pl = json_decode($edit['payload'], true) ?: [];
-    delete_upload($pl['new_logo'] ?? '');
-    delete_upload($pl['new_photo'] ?? '');
-    delete_gallery_files(gallery_list($pl['new_gallery'] ?? []));
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $eid = (int)($_POST['id'] ?? 0);

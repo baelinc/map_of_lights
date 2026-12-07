@@ -17,7 +17,7 @@ $v = $existing ?: [
     'description' => '', 'hours' => '', 'season_start' => '', 'season_end' => '', 'halloween' => 0, 'halloween_notes' => '',
     'other_holidays' => '', 'music_station' => '', 'admission' => '', 'donation_url' => '', 'parking' => '', 'accessible' => 0,
     'logo' => '', 'photo' => '', 'gallery' => '[]', 'video_url' => '', 'remote_falcon_url' => '', 'pulsemesh_url' => '', 'website' => '', 'facebook' => '', 'instagram' => '', 'tiktok' => '', 'youtube' => '', 'x_url' => '',
-    'other_url' => '', 'contact_name' => '', 'contact_email' => '', 'featured' => 0, 'admin_notes' => '', 'reject_reason' => '',
+    'other_url' => '', 'contact_name' => '', 'contact_email' => '', 'featured' => 0, 'trusted' => 0, 'admin_notes' => '', 'reject_reason' => '',
     'source' => 'admin', 'created_at' => '', 'ip_hash' => '',
 ];
 $selCats = $existing ? array_map('intval', array_column(rows('SELECT category_id FROM display_categories WHERE display_id=?', [$id]), 'category_id')) : [];
@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $status = 'pending';
     }
     $d['featured'] = !empty($_POST['featured']) ? 1 : 0;
+    $d['trusted'] = !empty($_POST['trusted']) ? 1 : 0;
     $d['admin_notes'] = clean_text($_POST['admin_notes'] ?? '', 1000, true);
     $reason = clean_text($_POST['reject_reason'] ?? '', 300);
 
@@ -254,6 +255,7 @@ admin_head($existing ? 'Edit display' : 'Add display', 'edit');
         </select>
       </label>
       <label class="inline" style="align-self:end"><input type="checkbox" name="featured" value="1" <?= $v['featured'] ? 'checked' : '' ?>> ⭐ Featured (bigger glowing pin, listed first)</label>
+      <label class="inline" style="align-self:end"><input type="checkbox" name="trusted" value="1" <?= !empty($v['trusted']) ? 'checked' : '' ?>> ✅ Trusted owner: their edits go live without approval</label>
     </div>
     <label>Private admin notes <textarea name="admin_notes" rows="2" maxlength="1000"><?= e($v['admin_notes']) ?></textarea></label>
     <?php if ($isPending || $v['status'] === 'rejected'): ?>
